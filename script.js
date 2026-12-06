@@ -15,6 +15,62 @@ let viewerIndex = 0;
 
 const $ = (selector) => document.querySelector(selector);
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  const rawData = window.atob(base64);
+  return Uint8Array.from(rawData, (char) => char.charCodeAt(0));
+}
+
+async function enableSellerPushNotifications() {
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user || user.id !== SELLER_USER_ID) {
+    throw new Error("Only the authorised seller can enable notifications.");
+  }
+
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    throw new Error("Push notifications are not supported in this browser.");
+  }
+
+  const permission = await Notification.requestPermission();
+
+  if (permission !== "granted") {
+    throw new Error("Notification permission was not granted.");
+  }
+
+  const registration = await navigator.serviceWorker.ready;
+
+  let subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+    });
+  }
+
+  const { error } = await supabase
+    .from("push_subscriptions")
+    .upsert({
+      user_id: user.id,
+      endpoint: subscription.endpoint,
+      subscription: subscription.toJSON()
+    }, {
+      onConflict: "endpoint"
+    });
+
+  if (error) {
+    throw error;
+  }
+
+  return "Seller notifications enabled successfully!";
+}
+
+
 const money = (amount) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
