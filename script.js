@@ -2,7 +2,7 @@
 import { supabase, supabaseConfigured } from "./supabase.js";
 
 // IMPORTANT: Replace these values during Supabase setup.
-const SELLER_USER_ID = "YOUR_SELLER_AUTH_USER_UUID";
+const SELLER_USER_ID = "ce33cf54-de8e-4c22-8103-11e46d990e70";
 const IMAGE_BUCKET = "product-images";
 const SHOP_WHATSAPP = "91XXXXXXXXXX";
 
