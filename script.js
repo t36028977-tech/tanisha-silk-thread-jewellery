@@ -5,8 +5,7 @@ import { supabase, supabaseConfigured } from "./supabase.js";
 const SELLER_USER_ID = "ce33cf54-de8e-4c22-8103-11e46d990e70";
 const IMAGE_BUCKET = "product-images";
 const SHOP_WHATSAPP = "919080881602";
-const VAPID_PUBLIC_KEY = "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1RcclIi2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8
-  ";
+const VAPID_PUBLIC_KEY = "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1RcclIi2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
 
 let products = [];
 let cart = [];
@@ -165,6 +164,25 @@ function setupBasicPage() {
   $("#sellerLoginForm")?.addEventListener("submit", sellerLogin);
   $("#forgotPassword")?.addEventListener("click", resetPassword);
   $("#sellerLogout")?.addEventListener("click", sellerLogout);
+  
+$("#enableNotifications")?.addEventListener("click", async () => {
+  const button = $("#enableNotifications");
+  const status = $("#notificationMessage");
+
+  button.disabled = true;
+  status.textContent = "Enabling notifications...";
+
+  try {
+    const result = await enableSellerPushNotifications();
+    status.textContent = result;
+  } catch (error) {
+    console.error(error);
+    status.textContent = error.message || "Unable to enable notifications.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
   $("#productForm")?.addEventListener("submit", saveProduct);
   $("#cancelEdit")?.addEventListener("click", clearProductForm);
 
