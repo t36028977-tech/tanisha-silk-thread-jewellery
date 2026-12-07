@@ -37,10 +37,25 @@
     </nav>
 
     <div class="header-actions">
-      <button class="text-button" id="sellerOpen" type="button">Seller Login</button>
+      <!-- CUSTOMER ACCOUNT BUTTONS -->
+      <button class="text-button" id="customerSignInOpen" type="button">
+        Sign In
+      </button>
+
+      <button class="text-button" id="customerSignUpOpen" type="button">
+        Create Account
+      </button>
+
+      <!-- EXISTING SELLER LOGIN -->
+      <button class="text-button" id="sellerOpen" type="button">
+        Seller Login
+      </button>
+
+      <!-- EXISTING SHOPPING CART -->
       <button class="cart-button" id="cartOpen" type="button" aria-label="Open shopping cart">
         Bag <span id="cartCount">0</span>
       </button>
+
       <button class="menu-button" id="menuToggle" type="button" aria-label="Toggle menu">☰</button>
     </div>
   </header>
@@ -177,6 +192,164 @@
     </button>
   </footer>
 
+  <!-- CUSTOMER SIGN IN / REGISTRATION / ACCOUNT -->
+  <div class="modal-overlay" id="customerModal" hidden>
+    <section class="modal customer-modal" role="dialog" aria-modal="true" aria-labelledby="customerTitle">
+
+      <button class="icon-button modal-close" data-close="customerModal" aria-label="Close">
+        ×
+      </button>
+
+      <!-- CUSTOMER SIGN IN AND REGISTRATION -->
+      <div id="customerAuthPanel">
+
+        <div id="customerSignInPanel">
+          <p class="eyebrow">WELCOME BACK</p>
+          <h2 id="customerTitle">Customer sign in</h2>
+          <p class="muted small">
+            Sign in to your Tanisha Jewellery account.
+          </p>
+
+          <form id="customerSignInForm" class="form-stack">
+
+            <label>
+              Email address
+              <input
+                name="email"
+                type="email"
+                required
+                autocomplete="email"
+                placeholder="Enter your email"
+              >
+            </label>
+
+            <label>
+              Password
+              <input
+                name="password"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="Enter your password"
+              >
+            </label>
+
+            <button class="primary-button full-button" type="submit">
+              Sign In
+            </button>
+
+          </form>
+
+          <p class="small">
+            Don't have an account?
+            <button id="showCustomerSignUp" class="plain-link" type="button">
+              Create an account
+            </button>
+          </p>
+        </div>
+
+        <!-- CUSTOMER REGISTRATION -->
+        <div id="customerSignUpPanel" hidden>
+          <p class="eyebrow">JOIN OUR COMMUNITY</p>
+          <h2>Create your account</h2>
+          <p class="muted small">
+            Register to create your personal customer account.
+          </p>
+
+          <form id="customerSignUpForm" class="form-stack">
+
+            <label>
+              Full name
+              <input
+                name="name"
+                type="text"
+                required
+                minlength="2"
+                maxlength="100"
+                autocomplete="name"
+                placeholder="Enter your full name"
+              >
+            </label>
+
+            <label>
+              Email address
+              <input
+                name="email"
+                type="email"
+                required
+                autocomplete="email"
+                placeholder="Enter your email"
+              >
+            </label>
+
+            <label>
+              Create password
+              <input
+                name="password"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="Minimum 8 characters"
+              >
+            </label>
+
+            <label>
+              Confirm password
+              <input
+                name="confirmPassword"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="Re-enter your password"
+              >
+            </label>
+
+            <button class="primary-button full-button" type="submit">
+              Create Account
+            </button>
+
+          </form>
+
+          <p class="small">
+            Already have an account?
+            <button id="showCustomerSignIn" class="plain-link" type="button">
+              Sign in
+            </button>
+          </p>
+        </div>
+
+        <p id="customerAuthMessage" class="form-message" aria-live="polite"></p>
+
+      </div>
+
+      <!-- CUSTOMER ACCOUNT AFTER LOGIN -->
+      <div id="customerAccountPanel" hidden>
+
+        <p class="eyebrow">YOUR PERSONAL ACCOUNT</p>
+        <h2>My Account</h2>
+
+        <p class="muted small">
+          Welcome to Tanisha Silk Thread Jewellery!
+        </p>
+
+        <div class="customer-account-details">
+          <p><strong>Email:</strong></p>
+          <p id="customerAccountEmail"></p>
+        </div>
+
+        <button id="customerLogout" class="outline-button full-button" type="button">
+          Sign Out
+        </button>
+
+        <p id="customerAccountMessage" class="form-message" aria-live="polite"></p>
+
+      </div>
+
+    </section>
+  </div>
+
   <!-- SHOPPING CART -->
   <div class="overlay" id="cartOverlay" hidden>
     <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
@@ -296,11 +469,12 @@
             Log out
           </button>
         </div>
+
         <div class="notification-settings">
-  <button id="enableNotifications" class="primary-button full-button" type="button">
-    Enable Order Notifications
-  </button>
-  <p id="notificationMessage" class="form-message" aria-live="polite"></p>
+          <button id="enableNotifications" class="primary-button full-button" type="button">
+            Enable Order Notifications
+          </button>
+          <p id="notificationMessage" class="form-message" aria-live="polite"></p>
         </div>
 
         <div class="dashboard-tabs">
@@ -330,56 +504,57 @@
                 <input name="price" type="number" min="0" step="0.01" required>
               </label>
 
-             
-<label>
-  Category
-  <select name="category" required>
-    <option value="">Select a category</option>
+              <label>
+                Category
+                <select name="category" required>
+                  <option value="">Select a category</option>
 
-    <option value="Silk Thread Earrings">Silk Thread Earrings</option>
-    <option value="Jhumkas">Jhumkas</option>
-    <option value="Stud Earrings">Stud Earrings</option>
-    <option value="Hoop Earrings">Hoop Earrings</option>
-    <option value="Chandbalis">Chandbalis</option>
-    <option value="Drop Earrings">Drop Earrings</option>
+                  <option value="Silk Thread Earrings">Silk Thread Earrings</option>
+                  <option value="Jhumkas">Jhumkas</option>
+                  <option value="Stud Earrings">Stud Earrings</option>
+                  <option value="Hoop Earrings">Hoop Earrings</option>
+                  <option value="Chandbalis">Chandbalis</option>
+                  <option value="Drop Earrings">Drop Earrings</option>
 
-    <option value="Necklaces">Necklaces</option>
-    <option value="Chokers">Chokers</option>
-    <option value="Long Necklaces">Long Necklaces</option>
-    <option value="Pendant Sets">Pendant Sets</option>
-    <option value="Jewellery Sets">Jewellery Sets</option>
-    <option value="Haram">Haram</option>
+                  <option value="Necklaces">Necklaces</option>
+                  <option value="Chokers">Chokers</option>
+                  <option value="Long Necklaces">Long Necklaces</option>
+                  <option value="Pendant Sets">Pendant Sets</option>
+                  <option value="Jewellery Sets">Jewellery Sets</option>
+                  <option value="Haram">Haram</option>
 
-    <option value="Silk Thread Bangles">Silk Thread Bangles</option>
-    <option value="Designer Bangles">Designer Bangles</option>
-    <option value="Bracelets">Bracelets</option>
-    <option value="Kada">Kada</option>
+                  <option value="Silk Thread Bangles">Silk Thread Bangles</option>
+                  <option value="Designer Bangles">Designer Bangles</option>
+                  <option value="Bracelets">Bracelets</option>
+                  <option value="Kada">Kada</option>
 
-    <option value="Anklets">Anklets</option>
-    <option value="Payal">Payal</option>
-    <option value="Toe Rings">Toe Rings</option>
+                  <option value="Anklets">Anklets</option>
+                  <option value="Payal">Payal</option>
+                  <option value="Toe Rings">Toe Rings</option>
 
-    <option value="Maang Tikka">Maang Tikka</option>
-    <option value="Hair Accessories">Hair Accessories</option>
-    <option value="Hair Clips">Hair Clips</option>
-    <option value="Juda Accessories">Juda Accessories</option>
+                  <option value="Maang Tikka">Maang Tikka</option>
+                  <option value="Hair Accessories">Hair Accessories</option>
+                  <option value="Hair Clips">Hair Clips</option>
+                  <option value="Juda Accessories">Juda Accessories</option>
 
-    <option value="Rings">Rings</option>
-    <option value="Nose Pins">Nose Pins</option>
-    <option value="Brooches">Brooches</option>
-    <option value="Waist Belts">Waist Belts</option>
+                  <option value="Rings">Rings</option>
+                  <option value="Nose Pins">Nose Pins</option>
+                  <option value="Brooches">Brooches</option>
+                  <option value="Waist Belts">Waist Belts</option>
 
-    <option value="Kids Jewellery">Kids Jewellery</option>
-    <option value="Bridal Jewellery">Bridal Jewellery</option>
-    <option value="Festive Jewellery">Festive Jewellery</option>
-    <option value="Combo Offers">Combo Offers</option>
-    <option value="Others">Others</option>
-    <option value="Artificial Foam Jasmine Hair Accessories">Artificial Foam Jasmine Hair Accessories</option>
+                  <option value="Kids Jewellery">Kids Jewellery</option>
+                  <option value="Bridal Jewellery">Bridal Jewellery</option>
+                  <option value="Festive Jewellery">Festive Jewellery</option>
+                  <option value="Combo Offers">Combo Offers</option>
+                  <option value="Others">Others</option>
+                  <option value="Artificial Foam Jasmine Hair Accessories">Artificial Foam Jasmine Hair Accessories</option>
+                  <option value="Artificial Foam Jasmine/Mullai Strings">Artificial Foam Jasmine/Mullai Strings</option>
+                </select>
+              </label>
+            </div>
 
-<option value="Artificial Foam Jasmine/Mullai Strings">Artificial Foam Jasmine/Mullai Strings</option>
-  </select>
-</label>
-
+            <!-- FIXED PRODUCT PHOTO FIELD -->
+            <label>
               Product photos
               <input name="images" type="file" accept="image/*" multiple>
               <span class="field-hint">
