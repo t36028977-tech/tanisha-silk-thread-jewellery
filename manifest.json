@@ -1,0 +1,19 @@
+
+{
+  "name": "Tanisha Silk Thread Jewellery",
+  "short_name": "Tanisha",
+  "description": "Handcrafted silk thread jewellery",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf8f3",
+  "theme_color": "#8d5267",
+  "icons": [
+    {
+      "src": "/tanisha-logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
