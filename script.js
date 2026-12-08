@@ -5,7 +5,11 @@ import {
   supabaseConfigured
 } from "./supabase.js";
 
-// IMPORTANT: Replace these values during Supabase setup.
+// ==========================================
+// TANISHA SILK THREAD JEWELLERY
+// COMPLETE WEBSITE SCRIPT
+// ==========================================
+
 const SELLER_USER_ID = "ce33cf54-de8e-4c22-8103-11e46d990e70";
 const IMAGE_BUCKET = "product-images";
 const SHOP_WHATSAPP = "919080881602";
@@ -15,66 +19,14 @@ let products = [];
 let cart = [];
 let viewerImages = [];
 let viewerIndex = 0;
-
-// Currently signed-in customer
 let customerUser = null;
+let sellerOrdersCache = [];
+
+// ==========================================
+// COMMON HELPERS
+// ==========================================
 
 const $ = (selector) => document.querySelector(selector);
-
-function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - base64String.length % 4) % 4);
-  const base64 = (base64String + padding)
-    .replace(/-/g, "+")
-    .replace(/_/g, "/");
-
-  const rawData = window.atob(base64);
-  return Uint8Array.from(rawData, (char) => char.charCodeAt(0));
-}
-
-async function enableSellerPushNotifications() {
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user || user.id !== SELLER_USER_ID) {
-    throw new Error("Only the authorised seller can enable notifications.");
-  }
-
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-    throw new Error("Push notifications are not supported in this browser.");
-  }
-
-  const permission = await Notification.requestPermission();
-
-  if (permission !== "granted") {
-    throw new Error("Notification permission was not granted.");
-  }
-
-  const registration = await navigator.serviceWorker.ready;
-
-  let subscription = await registration.pushManager.getSubscription();
-
-  if (!subscription) {
-    subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-    });
-  }
-
-  const { error } = await supabase
-    .from("push_subscriptions")
-    .upsert({
-      user_id: user.id,
-      endpoint: subscription.endpoint,
-      subscription: subscription.toJSON()
-    }, {
-      onConflict: "endpoint"
-    });
-
-  if (error) {
-    throw error;
-  }
-
-  return "Seller notifications enabled successfully!";
-}
 
 const money = (amount) =>
   new Intl.NumberFormat("en-IN", {
@@ -84,7 +36,7 @@ const money = (amount) =>
   }).format(Number(amount) || 0);
 
 const escapeHTML = (value = "") =>
-  String(value).replace(/[&<>"']/g, (char) => ({
+  String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -94,11 +46,15 @@ const escapeHTML = (value = "") =>
 
 const imageURL = (path) => {
   if (!path) return "";
-  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+
+  return supabase.storage
+    .from(IMAGE_BUCKET)
+    .getPublicUrl(path).data.publicUrl;
 };
 
 function message(element, text, isError = false) {
   if (!element) return;
+
   element.textContent = text;
   element.style.color = isError ? "#b3261e" : "#8d5267";
 }
@@ -115,9 +71,86 @@ function closeModal(id) {
 
 function updateWhatsAppLink() {
   const link = $("#whatsappLink");
+
   if (link) {
     link.href = `https://wa.me/${SHOP_WHATSAPP}`;
   }
+}
+
+function formatDate(value) {
+  if (!value) return "Date unavailable";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Date unavailable";
+  }
+
+  return date.toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
+}
+
+// ==========================================
+// SELLER PUSH NOTIFICATIONS
+// ==========================================
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+
+  const base64 = (base64String + padding)
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  const rawData = window.atob(base64);
+
+  return Uint8Array.from(
+    rawData,
+    char => char.charCodeAt(0)
+  );
+}
+
+async function enableSellerPushNotifications() {
+  await verifySeller();
+
+  if (!("serviceWorker" in navigator) ||
+      !("PushManager" in window)) {
+    throw new Error("Push notifications are not supported.");
+  }
+
+  const permission = await Notification.requestPermission();
+
+  if (permission !== "granted") {
+    throw new Error("Notification permission was not granted.");
+  }
+
+  const registration = await navigator.serviceWorker.ready;
+
+  let subscription =
+    await registration.pushManager.getSubscription();
+
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey:
+        urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+    });
+  }
+
+  const { error } = await supabase
+    .from("push_subscriptions")
+    .upsert({
+      user_id: SELLER_USER_ID,
+      endpoint: subscription.endpoint,
+      subscription: subscription.toJSON()
+    }, {
+      onConflict: "endpoint"
+    });
+
+  if (error) throw error;
+
+  return "Seller notifications enabled successfully!";
 }
 
 // ==========================================
@@ -125,27 +158,46 @@ function updateWhatsAppLink() {
 // ==========================================
 
 function setupBasicPage() {
-  const year = $("#year");
-  if (year) year.textContent = new Date().getFullYear();
+
+  if ($("#year")) {
+    $("#year").textContent = new Date().getFullYear();
+  }
 
   updateWhatsAppLink();
 
-  // EXISTING SELLER BUTTONS
   $("#sellerOpen")?.addEventListener("click", openSeller);
   $("#footerSeller")?.addEventListener("click", openSeller);
 
-  // CUSTOMER ACCOUNT BUTTONS
-  $("#customerSignInOpen")?.addEventListener("click", openCustomerAccount);
-  $("#customerSignUpOpen")?.addEventListener("click", openCustomerSignUp);
+  // Customer authentication
+  $("#customerSignInOpen")?.addEventListener(
+    "click", openCustomerAccount
+  );
 
-  $("#showCustomerSignUp")?.addEventListener("click", showCustomerSignUp);
-  $("#showCustomerSignIn")?.addEventListener("click", showCustomerSignIn);
+  $("#customerSignUpOpen")?.addEventListener(
+    "click", openCustomerSignUp
+  );
 
-  $("#customerSignInForm")?.addEventListener("submit", customerSignIn);
-  $("#customerSignUpForm")?.addEventListener("submit", customerSignUp);
-  $("#customerLogout")?.addEventListener("click", customerLogout);
+  $("#showCustomerSignUp")?.addEventListener(
+    "click", showCustomerSignUp
+  );
 
-  // EXISTING SHOPPING CART
+  $("#showCustomerSignIn")?.addEventListener(
+    "click", showCustomerSignIn
+  );
+
+  $("#customerSignInForm")?.addEventListener(
+    "submit", customerSignIn
+  );
+
+  $("#customerSignUpForm")?.addEventListener(
+    "submit", customerSignUp
+  );
+
+  $("#customerLogout")?.addEventListener(
+    "click", customerLogout
+  );
+
+  // Shopping cart
   $("#cartOpen")?.addEventListener("click", () => {
     renderCart();
     openModal("cartOverlay");
@@ -157,87 +209,103 @@ function setupBasicPage() {
       return;
     }
 
-    $("#checkoutTotal").textContent = money(cartTotal());
+    if ($("#checkoutTotal")) {
+      $("#checkoutTotal").textContent = money(cartTotal());
+    }
+
     openModal("checkoutModal");
   });
 
-  // MOBILE MENU
+  // Mobile menu
   $("#menuToggle")?.addEventListener("click", () => {
     $(".main-nav")?.classList.toggle("open");
   });
 
-  document.querySelectorAll(".main-nav a").forEach((link) => {
-    link.addEventListener("click", () => $(".main-nav")?.classList.remove("open"));
+  document.querySelectorAll(".main-nav a").forEach(link => {
+    link.addEventListener("click", () => {
+      $(".main-nav")?.classList.remove("open");
+    });
   });
 
-  // CLOSE BUTTONS
-  document.querySelectorAll("[data-close]").forEach((button) => {
-    button.addEventListener("click", () => closeModal(button.dataset.close));
+  // Close buttons
+  document.querySelectorAll("[data-close]").forEach(button => {
+    button.addEventListener("click", () => {
+      closeModal(button.dataset.close);
+    });
   });
 
-  // CLOSE MODALS BY CLICKING OUTSIDE
   [
     "cartOverlay",
     "checkoutModal",
     "sellerModal",
     "customerModal"
-  ].forEach((id) => {
-    document.getElementById(id)?.addEventListener("click", (event) => {
-      if (event.target.id === id) {
-        closeModal(id);
-      }
+  ].forEach(id => {
+    document.getElementById(id)?.addEventListener("click", event => {
+      if (event.target.id === id) closeModal(id);
     });
   });
 
-  // PRODUCT SEARCH AND FILTERS
+  // Search and filters
   $("#searchInput")?.addEventListener("input", renderProducts);
   $("#categoryFilter")?.addEventListener("change", renderProducts);
   $("#sortFilter")?.addEventListener("change", renderProducts);
 
-  // EXISTING FORMS
+  // Forms
   $("#checkoutForm")?.addEventListener("submit", placeOrder);
   $("#sellerLoginForm")?.addEventListener("submit", sellerLogin);
   $("#forgotPassword")?.addEventListener("click", resetPassword);
   $("#sellerLogout")?.addEventListener("click", sellerLogout);
 
-  // SELLER PUSH NOTIFICATIONS
+  // Notifications
   $("#enableNotifications")?.addEventListener("click", async () => {
     const button = $("#enableNotifications");
     const status = $("#notificationMessage");
 
-    button.disabled = true;
-    status.textContent = "Enabling notifications...";
+    if (button) button.disabled = true;
+
+    if (status) {
+      status.textContent = "Enabling notifications...";
+    }
 
     try {
       const result = await enableSellerPushNotifications();
-      status.textContent = result;
+
+      if (status) status.textContent = result;
+
     } catch (error) {
       console.error(error);
-      status.textContent = error.message || "Unable to enable notifications.";
+
+      if (status) {
+        status.textContent =
+          error.message || "Unable to enable notifications.";
+      }
+
     } finally {
-      button.disabled = false;
+      if (button) button.disabled = false;
     }
   });
 
-  // SELLER PRODUCT MANAGEMENT
+  // Seller product management
   $("#productForm")?.addEventListener("submit", saveProduct);
   $("#cancelEdit")?.addEventListener("click", clearProductForm);
 
-  document.querySelectorAll("[data-tab]").forEach((button) => {
-    button.addEventListener("click", () => switchTab(button.dataset.tab));
+  document.querySelectorAll("[data-tab]").forEach(button => {
+    button.addEventListener("click", () => {
+      switchTab(button.dataset.tab);
+    });
   });
 
-  // PRODUCT IMAGE VIEWER
+  // Image viewer
   $("#viewerClose")?.addEventListener("click", closeViewer);
   $("#viewerPrev")?.addEventListener("click", () => moveViewer(-1));
   $("#viewerNext")?.addEventListener("click", () => moveViewer(1));
 
-  $("#imageViewer")?.addEventListener("click", (event) => {
+  $("#imageViewer")?.addEventListener("click", event => {
     if (event.target.id === "imageViewer") closeViewer();
   });
 
-  // PRODUCT GRID
-  $("#productGrid")?.addEventListener("click", (event) => {
+  // Product grid
+  $("#productGrid")?.addEventListener("click", event => {
     const addButton = event.target.closest("[data-add]");
 
     if (addButton) {
@@ -248,13 +316,16 @@ function setupBasicPage() {
     const photo = event.target.closest("[data-view]");
 
     if (photo) {
-      const product = products.find((item) => item.id === photo.dataset.view);
+      const product = products.find(
+        item => item.id === photo.dataset.view
+      );
+
       if (product) openViewer(product);
     }
   });
 
-  // CART QUANTITY CONTROLS
-  $("#cartItems")?.addEventListener("click", (event) => {
+  // Cart quantity controls
+  $("#cartItems")?.addEventListener("click", event => {
     const button = event.target.closest("[data-cart-action]");
     if (!button) return;
 
@@ -262,15 +333,16 @@ function setupBasicPage() {
     const action = button.dataset.cartAction;
 
     if (action === "remove") {
-      cart = cart.filter((item) => item.id !== id);
+      cart = cart.filter(item => item.id !== id);
+
     } else {
-      const item = cart.find((entry) => entry.id === id);
+      const item = cart.find(entry => entry.id === id);
 
       if (item) {
         item.quantity += action === "increase" ? 1 : -1;
 
         if (item.quantity <= 0) {
-          cart = cart.filter((entry) => entry.id !== id);
+          cart = cart.filter(entry => entry.id !== id);
         }
       }
     }
@@ -278,24 +350,35 @@ function setupBasicPage() {
     renderCart();
   });
 
-  // SELLER PRODUCT ACTIONS
-  $("#sellerProducts")?.addEventListener("click", (event) => {
+  // Seller product actions
+  $("#sellerProducts")?.addEventListener("click", event => {
     const button = event.target.closest("[data-product-action]");
     if (!button) return;
 
     const id = button.dataset.id;
-    const action = button.dataset.productAction;
 
-    if (action === "edit") editProduct(id);
-    if (action === "delete") deleteProduct(id);
+    if (button.dataset.productAction === "edit") {
+      editProduct(id);
+    }
+
+    if (button.dataset.productAction === "delete") {
+      deleteProduct(id);
+    }
   });
 
-  // SELLER ORDER STATUS
-  $("#sellerOrders")?.addEventListener("change", updateOrderStatus);
+  // Seller order status
+  $("#sellerOrders")?.addEventListener(
+    "change", updateOrderStatus
+  );
+
+  // Refresh seller orders
+  $("#refreshSellerOrders")?.addEventListener(
+    "click", loadSellerOrders
+  );
 }
 
 // ==========================================
-// LOAD AND DISPLAY PRODUCTS
+// CUSTOMER PRODUCTS
 // ==========================================
 
 async function loadProducts() {
@@ -306,8 +389,9 @@ async function loadProducts() {
       grid.innerHTML = `
         <div class="empty-state">
           <p>Website setup is not complete yet.</p>
-          <p>Please connect your Supabase project to display products.</p>
-        </div>`;
+          <p>Please connect Supabase.</p>
+        </div>
+      `;
     }
     return;
   }
@@ -319,17 +403,24 @@ async function loadProducts() {
     .order("created_at", { ascending: false });
 
   if (error) {
+    console.error(error);
+
     if (grid) {
-      grid.innerHTML = `<div class="empty-state">Unable to load products. Please try again later.</div>`;
+      grid.innerHTML = `
+        <div class="empty-state">
+          Unable to load products.
+        </div>
+      `;
     }
 
-    console.error("Product loading error:", error);
     return;
   }
 
   products = data || [];
+
   renderCategories();
   renderProducts();
+  renderCart();
 }
 
 function renderCategories() {
@@ -338,73 +429,118 @@ function renderCategories() {
 
   const previous = select.value;
 
-  const categories = [...new Set(products.map((p) => p.category).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b));
+  const categories = [
+    ...new Set(
+      products.map(p => p.category).filter(Boolean)
+    )
+  ].sort((a, b) => a.localeCompare(b));
 
   select.innerHTML =
     '<option value="">All categories</option>' +
-    categories.map((category) =>
-      `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`
-    ).join("");
+    categories.map(category => `
+      <option value="${escapeHTML(category)}">
+        ${escapeHTML(category)}
+      </option>
+    `).join("");
 
-  if (categories.includes(previous)) select.value = previous;
+  if (categories.includes(previous)) {
+    select.value = previous;
+  }
 }
 
 function renderProducts() {
   const grid = $("#productGrid");
   if (!grid) return;
 
-  const search = ($("#searchInput")?.value || "").trim().toLowerCase();
+  const search =
+    ($("#searchInput")?.value || "").trim().toLowerCase();
+
   const category = $("#categoryFilter")?.value || "";
   const sort = $("#sortFilter")?.value || "newest";
 
-  let filtered = products.filter((product) => {
-    const matchesSearch =
+  let filtered = products.filter(product => {
+    const searchable =
       `${product.name} ${product.description || ""} ${product.category || ""}`
-        .toLowerCase().includes(search);
+        .toLowerCase();
 
-    return matchesSearch && (!category || product.category === category);
+    return searchable.includes(search) &&
+      (!category || product.category === category);
   });
 
-  if (sort === "low") filtered.sort((a, b) => Number(a.price) - Number(b.price));
-  if (sort === "high") filtered.sort((a, b) => Number(b.price) - Number(a.price));
+  if (sort === "low") {
+    filtered.sort((a, b) => Number(a.price) - Number(b.price));
+  }
+
+  if (sort === "high") {
+    filtered.sort((a, b) => Number(b.price) - Number(a.price));
+  }
 
   if (sort === "newest") {
-    filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    filtered.sort(
+      (a, b) => new Date(b.created_at) - new Date(a.created_at)
+    );
   }
 
   if (!filtered.length) {
-    grid.innerHTML = `<div class="empty-state">No jewellery found. Please try another search.</div>`;
+    grid.innerHTML = `
+      <div class="empty-state">
+        No jewellery found.
+      </div>
+    `;
     return;
   }
 
-  grid.innerHTML = filtered.map((product) => {
-    const paths = Array.isArray(product.image_paths) ? product.image_paths : [];
-    const firstImage = paths.length ? imageURL(paths[0]) : "";
+  grid.innerHTML = filtered.map(product => {
+    const paths = Array.isArray(product.image_paths)
+      ? product.image_paths
+      : [];
+
+    const photo = paths.length ? imageURL(paths[0]) : "";
 
     return `
       <article class="product-card">
-        <div class="product-photo" data-view="${escapeHTML(product.id)}">
+
+        <div class="product-photo"
+             data-view="${escapeHTML(product.id)}">
+
           ${
-            firstImage
-              ? `<img src="${escapeHTML(firstImage)}" alt="${escapeHTML(product.name)}" loading="lazy">`
+            photo
+              ? `<img src="${escapeHTML(photo)}"
+                      alt="${escapeHTML(product.name)}"
+                      loading="lazy">`
               : `<div class="photo-placeholder">T</div>`
           }
+
         </div>
 
         <div class="product-info">
-          <span class="product-category">${escapeHTML(product.category || "Jewellery")}</span>
+
+          <span class="product-category">
+            ${escapeHTML(product.category || "Jewellery")}
+          </span>
+
           <h3>${escapeHTML(product.name)}</h3>
-          <p class="product-description">${escapeHTML(product.description || "")}</p>
+
+          <p class="product-description">
+            ${escapeHTML(product.description || "")}
+          </p>
 
           <div class="product-bottom">
-            <span class="price">${money(product.price)}</span>
-            <button class="add-button" data-add="${escapeHTML(product.id)}" type="button">
+
+            <span class="price">
+              ${money(product.price)}
+            </span>
+
+            <button class="add-button"
+                    data-add="${escapeHTML(product.id)}"
+                    type="button">
               Add to bag +
             </button>
+
           </div>
         </div>
-      </article>`;
+      </article>
+    `;
   }).join("");
 }
 
@@ -413,36 +549,31 @@ function renderProducts() {
 // ==========================================
 
 function addToCart(id) {
-  const product = products.find((item) => item.id === id);
+  const product = products.find(item => item.id === id);
   if (!product) return;
 
-  const existing = cart.find((item) => item.id === id);
+  const existing = cart.find(item => item.id === id);
 
   if (existing) {
-    existing.quantity += 1;
+    existing.quantity++;
   } else {
     cart.push({ id, quantity: 1 });
   }
 
   renderCart();
 
-  const count = $("#cartCount");
-
-  if (count) {
-    count.textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
-  }
-
-  const shopMessage = $("#shopMessage");
-
-  if (shopMessage) {
-    shopMessage.textContent = `${product.name} added to your shopping bag.`;
+  if ($("#shopMessage")) {
+    $("#shopMessage").textContent =
+      `${product.name} added to your shopping bag.`;
   }
 }
 
 function cartTotal() {
   return cart.reduce((total, item) => {
-    const product = products.find((entry) => entry.id === item.id);
-    return total + (product ? Number(product.price) * item.quantity : 0);
+    const product = products.find(p => p.id === item.id);
+
+    return total +
+      (product ? Number(product.price) * item.quantity : 0);
   }, 0);
 }
 
@@ -450,21 +581,32 @@ function renderCart() {
   const container = $("#cartItems");
   if (!container) return;
 
-  cart = cart.filter((item) => products.some((p) => p.id === item.id));
+  cart = cart.filter(
+    item => products.some(p => p.id === item.id)
+  );
 
   if (!cart.length) {
-    container.innerHTML = `<div class="empty-state">Your shopping bag is empty.</div>`;
+    container.innerHTML = `
+      <div class="empty-state">
+        Your shopping bag is empty.
+      </div>
+    `;
+
   } else {
-    container.innerHTML = cart.map((item) => {
-      const product = products.find((p) => p.id === item.id);
+    container.innerHTML = cart.map(item => {
+      const product = products.find(p => p.id === item.id);
+
       const path = product?.image_paths?.[0];
       const photo = path ? imageURL(path) : "";
 
       return `
         <div class="cart-row">
+
           ${
             photo
-              ? `<img class="cart-thumb" src="${escapeHTML(photo)}" alt="">`
+              ? `<img class="cart-thumb"
+                      src="${escapeHTML(photo)}"
+                      alt="">`
               : `<div class="cart-thumb photo-placeholder">T</div>`
           }
 
@@ -473,122 +615,200 @@ function renderCart() {
             <small>${money(product.price)}</small>
 
             <div class="quantity-controls">
-              <button type="button" data-cart-action="decrease" data-id="${escapeHTML(item.id)}">−</button>
+
+              <button type="button"
+                      data-cart-action="decrease"
+                      data-id="${escapeHTML(item.id)}">−</button>
+
               <span>${item.quantity}</span>
-              <button type="button" data-cart-action="increase" data-id="${escapeHTML(item.id)}">+</button>
+
+              <button type="button"
+                      data-cart-action="increase"
+                      data-id="${escapeHTML(item.id)}">+</button>
+
             </div>
           </div>
 
-          <button class="remove-item" type="button" data-cart-action="remove" data-id="${escapeHTML(item.id)}" aria-label="Remove item">×</button>
-        </div>`;
+          <button class="remove-item"
+                  type="button"
+                  data-cart-action="remove"
+                  data-id="${escapeHTML(item.id)}">
+            ×
+          </button>
+
+        </div>
+      `;
     }).join("");
   }
 
   const total = money(cartTotal());
 
-  if ($("#cartTotal")) $("#cartTotal").textContent = total;
-  if ($("#checkoutTotal")) $("#checkoutTotal").textContent = total;
+  if ($("#cartTotal")) {
+    $("#cartTotal").textContent = total;
+  }
+
+  if ($("#checkoutTotal")) {
+    $("#checkoutTotal").textContent = total;
+  }
 
   if ($("#cartCount")) {
-    $("#cartCount").textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+    $("#cartCount").textContent =
+      cart.reduce((sum, item) => sum + item.quantity, 0);
   }
 }
 
 // ==========================================
-// GUEST CHECKOUT AND ORDER PLACEMENT
+// CUSTOMER CHECKOUT
 // ==========================================
 
 async function placeOrder(event) {
   event.preventDefault();
 
   if (!supabaseConfigured) {
-    message($("#checkoutMessage"), "The shop database has not been connected yet.", true);
+    message(
+      $("#checkoutMessage"),
+      "The shop database is not connected.",
+      true
+    );
     return;
   }
 
   if (!cart.length) {
-    message($("#checkoutMessage"), "Your shopping bag is empty.", true);
+    message(
+      $("#checkoutMessage"),
+      "Your shopping bag is empty.",
+      true
+    );
     return;
   }
 
   const form = event.currentTarget;
-  const submitButton = form.querySelector('button[type="submit"]');
+  const button = form.querySelector('button[type="submit"]');
   const formData = new FormData(form);
 
-  const customerName = String(formData.get("name") || "").trim();
-  const phone = String(formData.get("phone") || "").trim();
-  const address = String(formData.get("address") || "").trim();
+  const customerName =
+    String(formData.get("name") || "").trim();
+
+  const phone =
+    String(formData.get("phone") || "").trim();
+
+  const address =
+    String(formData.get("address") || "").trim();
 
   if (!customerName || !phone || !address) {
-    message($("#checkoutMessage"), "Please complete all delivery details.", true);
+    message(
+      $("#checkoutMessage"),
+      "Please complete all delivery details.",
+      true
+    );
     return;
   }
 
-  submitButton.disabled = true;
-  submitButton.textContent = "Placing order...";
+  button.disabled = true;
+  button.textContent = "Placing order...";
 
-  const items = cart.map((item) => ({
-    product_id: item.id,
-    quantity: item.quantity
-  }));
+  try {
+    const items = cart.map(item => ({
+      product_id: item.id,
+      quantity: item.quantity
+    }));
 
-  const { data, error } = await supabase.rpc("place_order", {
-    p_customer_name: customerName,
-    p_phone: phone,
-    p_address: address,
-    p_items: items
-  });
+    const { data, error } = await supabase.rpc(
+      "place_order",
+      {
+        p_customer_name: customerName,
+        p_phone: phone,
+        p_address: address,
+        p_items: items
+      }
+    );
 
-  submitButton.disabled = false;
-  submitButton.textContent = "Place order";
+    if (error) throw error;
 
-  if (error) {
-    console.error("Order error:", error);
+    const orderId = typeof data === "string"
+      ? data
+      : data?.id || data?.order_id || "";
+
+    cart = [];
+    renderCart();
+    form.reset();
 
     message(
       $("#checkoutMessage"),
-      "We could not place your order. Please try again or contact the shop.",
+      `Your order was submitted successfully! ${
+        orderId ? `Order reference: ${orderId}` : ""
+      }`
+    );
+
+    // Notify an already logged-in seller's open dashboard.
+    window.dispatchEvent(
+      new CustomEvent("tanisha-order-placed", {
+        detail: { orderId }
+      })
+    );
+
+    setTimeout(() => {
+      closeModal("checkoutModal");
+      closeModal("cartOverlay");
+    }, 3500);
+
+  } catch (error) {
+    console.error("Order placement error:", error);
+
+    message(
+      $("#checkoutMessage"),
+      error.message ||
+        "Unable to place your order. Please try again.",
       true
     );
 
-    return;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Place order";
   }
-
-  cart = [];
-  renderCart();
-  form.reset();
-
-  const orderId = typeof data === "string"
-    ? data
-    : data?.id || data?.order_id || "";
-
-  message(
-    $("#checkoutMessage"),
-    `Your order request has been submitted successfully!${orderId ? ` Order reference: ${orderId}` : ""}`
-  );
-
-  setTimeout(() => {
-    closeModal("checkoutModal");
-    closeModal("cartOverlay");
-  }, 3500);
 }
 
 // ==========================================
-// SELLER LOGIN
+// SELLER LOGIN AND AUTHENTICATION
 // ==========================================
+
+async function verifySeller() {
+  if (!supabaseConfigured ||
+      SELLER_USER_ID.startsWith("YOUR_")) {
+    throw new Error("Seller configuration is incomplete.");
+  }
+
+  const {
+    data: { user },
+    error
+  } = await supabase.auth.getUser();
+
+  if (error || !user || user.id !== SELLER_USER_ID) {
+    throw new Error("You are not authorised.");
+  }
+
+  return user;
+}
 
 async function openSeller() {
   openModal("sellerModal");
 
   if (!supabaseConfigured) {
-    message($("#loginMessage"), "Please complete the Supabase connection first.", true);
+    message(
+      $("#loginMessage"),
+      "Please connect Supabase first.",
+      true
+    );
     return;
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
 
   if (user && user.id === SELLER_USER_ID) {
-    showSellerDashboard();
+    await showSellerDashboard();
+
   } else {
     $("#sellerLoginPanel").hidden = false;
     $("#sellerDashboard").hidden = true;
@@ -598,70 +818,97 @@ async function openSeller() {
 async function sellerLogin(event) {
   event.preventDefault();
 
-  if (!supabaseConfigured || SELLER_USER_ID.startsWith("YOUR_")) {
-    message($("#loginMessage"), "Seller account setup is not complete yet.", true);
+  if (!supabaseConfigured) {
+    message(
+      $("#loginMessage"),
+      "Seller setup is incomplete.",
+      true
+    );
     return;
   }
 
   const form = new FormData(event.currentTarget);
+
   const email = String(form.get("email") || "").trim();
   const password = String(form.get("password") || "");
 
-  const button = event.currentTarget.querySelector('button[type="submit"]');
+  const button =
+    event.currentTarget.querySelector('button[type="submit"]');
 
   button.disabled = true;
+
   message($("#loginMessage"), "Signing in...");
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
+  try {
+    const { data, error } = await supabase.auth
+      .signInWithPassword({ email, password });
 
-  button.disabled = false;
+    if (error) throw error;
 
-  if (error) {
-    message($("#loginMessage"), "Login failed. Please check your email and password.", true);
-    return;
-  }
+    if (data.user.id !== SELLER_USER_ID) {
+      await supabase.auth.signOut();
 
-  if (data.user.id !== SELLER_USER_ID) {
-    await supabase.auth.signOut();
+      throw new Error(
+        "This account is not authorised to manage this shop."
+      );
+    }
 
+    event.currentTarget.reset();
+
+    await showSellerDashboard();
+
+  } catch (error) {
     message(
       $("#loginMessage"),
-      "This account is not authorised to manage this shop.",
+      error.message || "Login failed.",
       true
     );
 
-    return;
+  } finally {
+    button.disabled = false;
   }
-
-  event.currentTarget.reset();
-  showSellerDashboard();
 }
 
 async function resetPassword() {
-  const email = $("#sellerLoginForm")?.elements.email?.value.trim();
+  const email =
+    $("#sellerLoginForm")?.elements.email?.value.trim();
 
   if (!email) {
-    message($("#loginMessage"), "Enter your seller email address first.", true);
+    message(
+      $("#loginMessage"),
+      "Enter your seller email first.",
+      true
+    );
     return;
   }
 
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  const { error } = await supabase.auth
+    .resetPasswordForEmail(email);
 
   if (error) {
-    message($("#loginMessage"), "Unable to send the password reset email.", true);
+    message(
+      $("#loginMessage"),
+      "Unable to send reset email.",
+      true
+    );
   } else {
-    message($("#loginMessage"), "If password recovery is enabled, a reset email will be sent.");
+    message(
+      $("#loginMessage"),
+      "If recovery is enabled, a reset email will be sent."
+    );
   }
 }
 
 async function sellerLogout() {
   await supabase.auth.signOut();
 
-  $("#sellerLoginPanel").hidden = false;
-  $("#sellerDashboard").hidden = true;
+  if ($("#sellerLoginPanel")) {
+    $("#sellerLoginPanel").hidden = false;
+  }
+
+  if ($("#sellerDashboard")) {
+    $("#sellerDashboard").hidden = true;
+  }
 
   message($("#loginMessage"), "You have signed out.");
 }
@@ -679,27 +926,20 @@ async function showSellerDashboard() {
 }
 
 function switchTab(tabId) {
-  document.querySelectorAll(".tab-panel").forEach((panel) => {
+  document.querySelectorAll(".tab-panel").forEach(panel => {
     panel.hidden = panel.id !== tabId;
   });
 
-  document.querySelectorAll("[data-tab]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.tab === tabId);
+  document.querySelectorAll("[data-tab]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.tab === tabId
+    );
   });
-}
 
-async function verifySeller() {
-  if (!supabaseConfigured || SELLER_USER_ID.startsWith("YOUR_")) {
-    throw new Error("Seller configuration is incomplete.");
+  if (tabId === "ordersTab") {
+    loadSellerOrders();
   }
-
-  const { data: { user }, error } = await supabase.auth.getUser();
-
-  if (error || !user || user.id !== SELLER_USER_ID) {
-    throw new Error("You are not authorised to perform this action.");
-  }
-
-  return user;
 }
 
 // ==========================================
@@ -718,10 +958,16 @@ async function loadSellerProducts() {
     if (error) throw error;
 
     window.__sellerProducts = data || [];
+
     renderSellerProducts();
+
   } catch (error) {
     console.error(error);
-    $("#sellerProducts").textContent = "Unable to load seller products.";
+
+    if ($("#sellerProducts")) {
+      $("#sellerProducts").textContent =
+        "Unable to load seller products.";
+    }
   }
 }
 
@@ -732,16 +978,21 @@ function renderSellerProducts() {
   const list = window.__sellerProducts || [];
 
   if (!list.length) {
-    container.innerHTML = `<div class="empty-state">No products added yet.</div>`;
+    container.innerHTML = `
+      <div class="empty-state">
+        No products added yet.
+      </div>
+    `;
     return;
   }
 
-  container.innerHTML = list.map((product) => {
+  container.innerHTML = list.map(product => {
     const path = product.image_paths?.[0];
     const photo = path ? imageURL(path) : "";
 
     return `
       <div class="seller-item">
+
         ${
           photo
             ? `<img src="${escapeHTML(photo)}" alt="">`
@@ -749,20 +1000,41 @@ function renderSellerProducts() {
         }
 
         <div class="seller-item-info">
+
           <strong>${escapeHTML(product.name)}</strong>
-          <small>${money(product.price)} · ${escapeHTML(product.category || "")} · ${product.active ? "Active" : "Hidden"}</small>
+
+          <small>
+            ${money(product.price)} ·
+            ${escapeHTML(product.category || "")} ·
+            ${product.active ? "Active" : "Hidden"}
+          </small>
+
         </div>
 
         <div class="seller-item-actions">
-          <button type="button" data-product-action="edit" data-id="${escapeHTML(product.id)}">Edit</button>
-          <button type="button" data-product-action="delete" data-id="${escapeHTML(product.id)}">Delete</button>
+
+          <button type="button"
+                  data-product-action="edit"
+                  data-id="${escapeHTML(product.id)}">
+            Edit
+          </button>
+
+          <button type="button"
+                  data-product-action="delete"
+                  data-id="${escapeHTML(product.id)}">
+            Delete
+          </button>
+
         </div>
-      </div>`;
+      </div>
+    `;
   }).join("");
 }
 
 function editProduct(id) {
-  const product = (window.__sellerProducts || []).find((item) => item.id === id);
+  const product =
+    (window.__sellerProducts || []).find(item => item.id === id);
+
   if (!product) return;
 
   const form = $("#productForm");
@@ -778,16 +1050,22 @@ function editProduct(id) {
 
   message($("#productMessage"), "Editing " + product.name);
 
-  $("#productsTab").scrollIntoView({
+  $("#productsTab")?.scrollIntoView({
     behavior: "smooth",
     block: "start"
   });
 }
 
 function clearProductForm() {
-  $("#productForm")?.reset();
-  $("#productForm").elements.id.value = "";
+  const form = $("#productForm");
+  if (!form) return;
+
+  form.reset();
+
+  form.elements.id.value = "";
+
   $("#productFormTitle").textContent = "Add a product";
+
   message($("#productMessage"), "");
 }
 
@@ -803,12 +1081,20 @@ async function saveProduct(event) {
 
     const id = String(formData.get("id") || "");
     const name = String(formData.get("name") || "").trim();
-    const description = String(formData.get("description") || "").trim();
-    const category = String(formData.get("category") || "").trim();
-    const price = Number(formData.get("price"));
-    const files = Array.from(form.elements.images.files || []);
+    const description =
+      String(formData.get("description") || "").trim();
 
-    if (!name || !category || !Number.isFinite(price) || price < 0) {
+    const category =
+      String(formData.get("category") || "").trim();
+
+    const price = Number(formData.get("price"));
+
+    const files = Array.from(
+      form.elements.images.files || []
+    );
+
+    if (!name || !category ||
+        !Number.isFinite(price) || price < 0) {
       throw new Error("Enter a valid product name, category and price.");
     }
 
@@ -816,43 +1102,44 @@ async function saveProduct(event) {
       throw new Error("You can upload up to 5 images.");
     }
 
-    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+    if (files.some(file => file.size > 5 * 1024 * 1024)) {
       throw new Error("Each image must be 5 MB or smaller.");
     }
 
-    if (files.some((file) => !file.type.startsWith("image/"))) {
+    if (files.some(file => !file.type.startsWith("image/"))) {
       throw new Error("Please select image files only.");
     }
 
     button.disabled = true;
     button.textContent = "Saving...";
 
-    message($("#productMessage"), "Saving product...");
+    const existing =
+      (window.__sellerProducts || []).find(item => item.id === id);
 
-    const existing = (window.__sellerProducts || []).find((item) => item.id === id);
     let imagePaths = existing?.image_paths || [];
 
-    if (files.length) {
-      const uploaded = [];
+    for (const file of files) {
+      const safeName = file.name.replace(
+        /[^a-zA-Z0-9._-]/g,
+        "_"
+      );
 
-      for (const file of files) {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+      const path =
+        `${user.id}/${crypto.randomUUID()}-${safeName}`;
 
-        const { error: uploadError } = await supabase.storage
-          .from(IMAGE_BUCKET)
-          .upload(path, file, { upsert: false });
+      const { error } = await supabase.storage
+        .from(IMAGE_BUCKET)
+        .upload(path, file, { upsert: false });
 
-        if (uploadError) throw uploadError;
+      if (error) throw error;
 
-        uploaded.push(path);
-      }
+      imagePaths.push(path);
+    }
 
-      imagePaths = [...imagePaths, ...uploaded];
-
-      if (imagePaths.length > 5) {
-        throw new Error("A product can have no more than 5 images in total.");
-      }
+    if (imagePaths.length > 5) {
+      throw new Error(
+        "A product can have no more than 5 images in total."
+      );
     }
 
     const productData = {
@@ -864,29 +1151,26 @@ async function saveProduct(event) {
       active: true
     };
 
-    let result;
-
-    if (id) {
-      result = await supabase
-        .from("products")
-        .update(productData)
-        .eq("id", id);
-    } else {
-      result = await supabase
-        .from("products")
-        .insert(productData);
-    }
+    const result = id
+      ? await supabase.from("products")
+          .update(productData).eq("id", id)
+      : await supabase.from("products")
+          .insert(productData);
 
     if (result.error) throw result.error;
 
     clearProductForm();
 
-    message($("#productMessage"), "Product saved successfully!");
+    message(
+      $("#productMessage"),
+      "Product saved successfully!"
+    );
 
     await Promise.all([
       loadSellerProducts(),
       loadProducts()
     ]);
+
   } catch (error) {
     console.error(error);
 
@@ -895,6 +1179,7 @@ async function saveProduct(event) {
       error.message || "Unable to save product.",
       true
     );
+
   } finally {
     button.disabled = false;
     button.textContent = "Save product";
@@ -902,12 +1187,16 @@ async function saveProduct(event) {
 }
 
 async function deleteProduct(id) {
-  if (!confirm("Are you sure you want to delete this product?")) return;
+  if (!confirm("Are you sure you want to delete this product?")) {
+    return;
+  }
 
   try {
     await verifySeller();
 
-    const product = (window.__sellerProducts || []).find((item) => item.id === id);
+    const product =
+      (window.__sellerProducts || []).find(item => item.id === id);
+
     if (!product) return;
 
     const { error } = await supabase
@@ -917,18 +1206,20 @@ async function deleteProduct(id) {
 
     if (error) throw error;
 
-    const paths = product.image_paths || [];
-
-    if (paths.length) {
-      await supabase.storage.from(IMAGE_BUCKET).remove(paths);
-    }
+    // Do not delete image files here: historical orders
+    // may still need to display those product images.
 
     await Promise.all([
       loadSellerProducts(),
-      loadProducts()
+      loadProducts(),
+      loadSellerOrders()
     ]);
 
-    message($("#productMessage"), "Product deleted successfully.");
+    message(
+      $("#productMessage"),
+      "Product deleted successfully."
+    );
+
   } catch (error) {
     console.error(error);
 
@@ -941,33 +1232,90 @@ async function deleteProduct(id) {
 }
 
 // ==========================================
-// SELLER CUSTOMER ORDERS
+// SELLER CUSTOMER ORDERS WITH REAL IMAGES
 // ==========================================
 
 async function loadSellerOrders() {
+  const container = $("#sellerOrders");
+  if (!container) return;
+
   try {
     await verifySeller();
 
-    const { data, error } = await supabase
+    container.innerHTML = `
+      <div class="empty-state">
+        Loading customer orders...
+      </div>
+    `;
+
+    // Retrieve orders and their items.
+    const { data: orders, error: orderError } = await supabase
       .from("orders")
       .select("*, order_items(*)")
       .order("created_at", { ascending: false });
 
-    if (error) throw error;
+    if (orderError) throw orderError;
 
-    renderSellerOrders(data || []);
+    const orderList = orders || [];
+
+    sellerOrdersCache = orderList;
+
+    // Find every ordered product ID.
+    const productIds = [
+      ...new Set(
+        orderList.flatMap(order =>
+          (order.order_items || [])
+            .map(item => item.product_id)
+            .filter(Boolean)
+        )
+      )
+    ];
+
+    let productMap = {};
+
+    // Retrieve product names and original images.
+    if (productIds.length) {
+      const { data: productData, error: productError } =
+        await supabase
+          .from("products")
+          .select("id, name, image_paths, price")
+          .in("id", productIds);
+
+      if (productError) throw productError;
+
+      productMap = Object.fromEntries(
+        (productData || []).map(product => [
+          product.id,
+          product
+        ])
+      );
+    }
+
+    renderSellerOrders(orderList, productMap);
+
   } catch (error) {
-    console.error(error);
-    $("#sellerOrders").textContent = "Unable to load orders.";
+    console.error("Seller orders error:", error);
+
+    container.innerHTML = `
+      <div class="empty-state">
+        Unable to load orders.
+        Please refresh and try again.
+      </div>
+    `;
   }
 }
 
-function renderSellerOrders(orders) {
+function renderSellerOrders(orders, productMap = {}) {
   const container = $("#sellerOrders");
   if (!container) return;
 
   if (!orders.length) {
-    container.innerHTML = `<div class="empty-state">No customer orders yet.</div>`;
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>No customer orders yet</h3>
+        <p>New orders will appear here.</p>
+      </div>
+    `;
     return;
   }
 
@@ -980,64 +1328,223 @@ function renderSellerOrders(orders) {
     "Cancelled"
   ];
 
-  container.innerHTML = orders.map((order) => {
-    const items = (order.order_items || []).map((item) =>
-      `${escapeHTML(item.product_name)} × ${Number(item.quantity)}`
-    ).join(", ");
+  container.innerHTML = orders.map(order => {
+
+    const items = order.order_items || [];
+
+    const orderItemsHTML = items.map(item => {
+
+      const product = productMap[item.product_id] || {};
+
+      const name =
+        product.name ||
+        item.product_name ||
+        "Jewellery product";
+
+      const paths = Array.isArray(product.image_paths)
+        ? product.image_paths
+        : [];
+
+      const photo = paths.length
+        ? imageURL(paths[0])
+        : "";
+
+      const quantity = Number(item.quantity) || 1;
+
+      const unitPrice = Number(
+        item.price ?? product.price ?? 0
+      );
+
+      return `
+        <div class="order-product-row">
+
+          <div class="order-product-photo">
+
+            ${
+              photo
+                ? `<img
+                     src="${escapeHTML(photo)}"
+                     alt="${escapeHTML(name)}"
+                     loading="lazy"
+                   >`
+                : `<div class="photo-placeholder">T</div>`
+            }
+
+          </div>
+
+          <div class="order-product-info">
+
+            <strong>${escapeHTML(name)}</strong>
+
+            <small>Quantity: ${quantity}</small>
+
+            <small>Unit price: ${money(unitPrice)}</small>
+
+            <strong>${money(unitPrice * quantity)}</strong>
+
+          </div>
+
+        </div>
+      `;
+    }).join("");
 
     const phone = String(order.phone || "").replace(/\D/g, "");
 
     const whatsapp = phone
-      ? `<a class="plain-link" href="https://wa.me/${escapeHTML(phone)}" target="_blank" rel="noopener">WhatsApp customer</a>`
+      ? `
+        <a
+          class="plain-link"
+          href="https://wa.me/${escapeHTML(phone)}"
+          target="_blank"
+          rel="noopener"
+        >
+          Contact customer on WhatsApp
+        </a>
+      `
       : "";
 
     return `
       <article class="order-card">
+
         <div class="order-top">
-          <h4>${escapeHTML(order.customer_name)}</h4>
-          <strong>${money(order.total)}</strong>
+
+          <div>
+            <span class="order-label">
+              CUSTOMER ORDER
+            </span>
+
+            <h3>
+              ${escapeHTML(order.customer_name || "Customer")}
+            </h3>
+
+            <small>
+              ${escapeHTML(formatDate(order.created_at))}
+            </small>
+          </div>
+
+          <strong class="order-total">
+            ${money(order.total)}
+          </strong>
+
         </div>
 
-        <p>
-          <strong>Phone:</strong> ${escapeHTML(order.phone)}<br>
-          <strong>Address:</strong> ${escapeHTML(order.address)}<br>
-          <strong>Items:</strong> ${items || "No item details"}
-        </p>
+        <div class="order-details">
+
+          <p>
+            <strong>Order ID:</strong>
+            ${escapeHTML(order.id)}
+          </p>
+
+          <p>
+            <strong>Phone:</strong>
+            ${escapeHTML(order.phone || "Not provided")}
+          </p>
+
+          <p>
+            <strong>Delivery address:</strong>
+            ${escapeHTML(order.address || "Not provided")}
+          </p>
+
+        </div>
+
+        <div class="order-products">
+
+          <h4>Products ordered</h4>
+
+          ${
+            orderItemsHTML ||
+            '<p>No product details available.</p>'
+          }
+
+        </div>
 
         ${whatsapp}
 
-        <p><strong>Order status:</strong></p>
+        <div class="order-status-section">
 
-        <select data-order-id="${escapeHTML(order.id)}" aria-label="Update order status">
-          ${statuses.map((status) =>
-            `<option value="${status}" ${order.status === status ? "selected" : ""}>${status}</option>`
-          ).join("")}
-        </select>
-      </article>`;
+          <label>
+            Update order status
+          </label>
+
+          <select
+            data-order-id="${escapeHTML(order.id)}"
+            data-previous-status="${escapeHTML(order.status || "Pending")}"
+            aria-label="Update order status"
+          >
+
+            ${statuses.map(status => `
+              <option
+                value="${status}"
+                ${
+                  String(order.status || "Pending").toLowerCase()
+                    === status.toLowerCase()
+                    ? "selected"
+                    : ""
+                }
+              >
+                ${status}
+              </option>
+            `).join("")}
+
+          </select>
+
+        </div>
+
+      </article>
+    `;
   }).join("");
 }
+
+// ==========================================
+// ORDER STATUS UPDATES
+// ==========================================
 
 async function updateOrderStatus(event) {
   const select = event.target.closest("[data-order-id]");
   if (!select) return;
 
+  const orderId = select.dataset.orderId;
+  const previousStatus = select.dataset.previousStatus;
+
   try {
     await verifySeller();
 
+    select.disabled = true;
+
     const { error } = await supabase
       .from("orders")
-      .update({ status: select.value })
-      .eq("id", select.dataset.orderId);
+      .update({
+        status: select.value
+      })
+      .eq("id", orderId);
 
     if (error) throw error;
 
-    message($("#productMessage"), "Order status updated.");
+    select.dataset.previousStatus = select.value;
+
+    const order = sellerOrdersCache.find(
+      item => String(item.id) === String(orderId)
+    );
+
+    if (order) order.status = select.value;
+
+    message(
+      $("#productMessage"),
+      "Order status updated successfully!"
+    );
+
   } catch (error) {
     console.error(error);
 
-    alert("Unable to update order status. Please try again.");
+    alert(
+      error.message ||
+      "Unable to update order status."
+    );
 
-    await loadSellerOrders();
+    select.value = previousStatus || "Pending";
+
+  } finally {
+    select.disabled = false;
   }
 }
 
@@ -1057,19 +1564,23 @@ function openViewer(product) {
 
 function updateViewer() {
   const image = $("#viewerImage");
+
   if (!image || !viewerImages.length) return;
 
   image.src = viewerImages[viewerIndex];
 
-  $("#viewerCounter").textContent =
-    `${viewerIndex + 1} / ${viewerImages.length}`;
+  if ($("#viewerCounter")) {
+    $("#viewerCounter").textContent =
+      `${viewerIndex + 1} / ${viewerImages.length}`;
+  }
 }
 
 function moveViewer(direction) {
   if (!viewerImages.length) return;
 
   viewerIndex =
-    (viewerIndex + direction + viewerImages.length) % viewerImages.length;
+    (viewerIndex + direction + viewerImages.length)
+      % viewerImages.length;
 
   updateViewer();
 }
@@ -1085,50 +1596,39 @@ function closeViewer() {
 }
 
 // ==========================================
-// CUSTOMER AUTHENTICATION
+// CUSTOMER ACCOUNT INTERFACE
 // ==========================================
 
-// Update the customer account interface.
 function updateCustomerInterface(user) {
   customerUser = user || null;
 
-  const signInButton = $("#customerSignInOpen");
-  const signUpButton = $("#customerSignUpOpen");
+  const signIn = $("#customerSignInOpen");
+  const signUp = $("#customerSignUpOpen");
+
   const authPanel = $("#customerAuthPanel");
   const accountPanel = $("#customerAccountPanel");
 
   if (customerUser) {
-    // Customer is signed in.
-    if (signInButton) {
-      signInButton.textContent = "My Account";
-    }
-
-    if (signUpButton) {
-      signUpButton.hidden = true;
-    }
+    if (signIn) signIn.textContent = "My Account";
+    if (signUp) signUp.hidden = true;
 
     if (authPanel) authPanel.hidden = true;
     if (accountPanel) accountPanel.hidden = false;
 
     if ($("#customerAccountEmail")) {
-      $("#customerAccountEmail").textContent = customerUser.email || "";
-    }
-  } else {
-    // Customer is signed out.
-    if (signInButton) {
-      signInButton.textContent = "Sign In";
+      $("#customerAccountEmail").textContent =
+        customerUser.email || "";
     }
 
-    if (signUpButton) {
-      signUpButton.hidden = false;
-    }
+  } else {
+    if (signIn) signIn.textContent = "Sign In";
+    if (signUp) signUp.hidden = false;
 
     if (authPanel) authPanel.hidden = false;
     if (accountPanel) accountPanel.hidden = true;
   }
 }
 
-// Open customer sign-in or account screen.
 function openCustomerAccount() {
   openModal("customerModal");
 
@@ -1137,14 +1637,15 @@ function openCustomerAccount() {
     $("#customerAccountPanel").hidden = false;
 
     if ($("#customerAccountEmail")) {
-      $("#customerAccountEmail").textContent = customerUser.email || "";
+      $("#customerAccountEmail").textContent =
+        customerUser.email || "";
     }
+
   } else {
     showCustomerSignIn();
   }
 }
 
-// Open customer registration.
 function openCustomerSignUp() {
   openModal("customerModal");
 
@@ -1156,7 +1657,6 @@ function openCustomerSignUp() {
   showCustomerSignUp();
 }
 
-// Display the registration form.
 function showCustomerSignUp() {
   $("#customerAuthPanel").hidden = false;
   $("#customerAccountPanel").hidden = true;
@@ -1167,7 +1667,6 @@ function showCustomerSignUp() {
   message($("#customerAuthMessage"), "");
 }
 
-// Display the sign-in form.
 function showCustomerSignIn() {
   $("#customerAuthPanel").hidden = false;
   $("#customerAccountPanel").hidden = true;
@@ -1178,7 +1677,10 @@ function showCustomerSignIn() {
   message($("#customerAuthMessage"), "");
 }
 
+// ==========================================
 // CUSTOMER REGISTRATION
+// ==========================================
+
 async function customerSignUp(event) {
   event.preventDefault();
 
@@ -1197,7 +1699,8 @@ async function customerSignUp(event) {
   const name = String(formData.get("name") || "").trim();
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
-  const confirmPassword = String(formData.get("confirmPassword") || "");
+  const confirmPassword =
+    String(formData.get("confirmPassword") || "");
 
   if (name.length < 2) {
     message(
@@ -1211,7 +1714,7 @@ async function customerSignUp(event) {
   if (password.length < 8) {
     message(
       $("#customerAuthMessage"),
-      "Your password must contain at least 8 characters.",
+      "Password must contain at least 8 characters.",
       true
     );
     return;
@@ -1231,27 +1734,24 @@ async function customerSignUp(event) {
   button.disabled = true;
   button.textContent = "Creating account...";
 
-  message($("#customerAuthMessage"), "Creating your account...");
-
   try {
-    const { data, error } = await customerSupabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: name
-        },
-        emailRedirectTo:
-          window.location.origin + window.location.pathname
-      }
-    });
+    const { data, error } =
+      await customerSupabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: name },
+          emailRedirectTo:
+            window.location.origin + window.location.pathname
+        }
+      });
 
     if (error) throw error;
 
+    form.reset();
+
     if (data.session && data.user) {
-      // This happens when email confirmation is not required.
       updateCustomerInterface(data.user);
-      form.reset();
 
       $("#customerAuthPanel").hidden = true;
       $("#customerAccountPanel").hidden = false;
@@ -1260,34 +1760,35 @@ async function customerSignUp(event) {
         $("#customerAccountMessage"),
         "Your account has been created successfully!"
       );
-    } else {
-      // Email confirmation is required.
-      form.reset();
 
+    } else {
       message(
         $("#customerAuthMessage"),
-        "Your registration was successful! Please check your email and click the verification link. After verifying your email, return here and sign in."
+        "Registration successful! Please verify your email and then sign in."
       );
 
-      setTimeout(() => {
-        showCustomerSignIn();
-      }, 7000);
+      setTimeout(showCustomerSignIn, 7000);
     }
+
   } catch (error) {
-    console.error("Customer registration error:", error);
+    console.error(error);
 
     message(
       $("#customerAuthMessage"),
-      error.message || "Unable to create your account. Please try again.",
+      error.message || "Unable to create your account.",
       true
     );
+
   } finally {
     button.disabled = false;
     button.textContent = "Create Account";
   }
 }
 
+// ==========================================
 // CUSTOMER SIGN IN
+// ==========================================
+
 async function customerSignIn(event) {
   event.preventDefault();
 
@@ -1311,8 +1812,6 @@ async function customerSignIn(event) {
   button.disabled = true;
   button.textContent = "Signing in...";
 
-  message($("#customerAuthMessage"), "Checking your account...");
-
   try {
     const { data, error } =
       await customerSupabase.auth.signInWithPassword({
@@ -1323,7 +1822,6 @@ async function customerSignIn(event) {
     if (error) throw error;
 
     updateCustomerInterface(data.user);
-
     form.reset();
 
     $("#customerAuthPanel").hidden = true;
@@ -1333,21 +1831,26 @@ async function customerSignIn(event) {
       $("#customerAccountMessage"),
       "You have signed in successfully!"
     );
+
   } catch (error) {
-    console.error("Customer sign-in error:", error);
+    console.error(error);
 
     message(
       $("#customerAuthMessage"),
-      error.message || "Sign in failed. Please check your email and password.",
+      error.message || "Sign in failed.",
       true
     );
+
   } finally {
     button.disabled = false;
     button.textContent = "Sign In";
   }
 }
 
-// CUSTOMER SIGN OUT
+// ==========================================
+// CUSTOMER LOGOUT
+// ==========================================
+
 async function customerLogout() {
   const button = $("#customerLogout");
 
@@ -1355,33 +1858,38 @@ async function customerLogout() {
   button.textContent = "Signing out...";
 
   try {
-    const { error } = await customerSupabase.auth.signOut();
+    const { error } =
+      await customerSupabase.auth.signOut();
 
     if (error) throw error;
 
     updateCustomerInterface(null);
-
     showCustomerSignIn();
 
     message(
       $("#customerAuthMessage"),
       "You have signed out successfully."
     );
+
   } catch (error) {
-    console.error("Customer sign-out error:", error);
+    console.error(error);
 
     message(
       $("#customerAccountMessage"),
-      error.message || "Unable to sign out. Please try again.",
+      error.message || "Unable to sign out.",
       true
     );
+
   } finally {
     button.disabled = false;
     button.textContent = "Sign Out";
   }
 }
 
-// RESTORE CUSTOMER SESSION WHEN THE WEBSITE OPENS
+// ==========================================
+// RESTORE CUSTOMER SESSION
+// ==========================================
+
 async function initializeCustomerAuth() {
   try {
     const { data, error } =
@@ -1389,13 +1897,16 @@ async function initializeCustomerAuth() {
 
     if (error) throw error;
 
-    updateCustomerInterface(data.session?.user || null);
+    updateCustomerInterface(
+      data.session?.user || null
+    );
 
     customerSupabase.auth.onAuthStateChange(
       (event, session) => {
         updateCustomerInterface(session?.user || null);
       }
     );
+
   } catch (error) {
     console.error("Customer session error:", error);
     updateCustomerInterface(null);
@@ -1403,16 +1914,58 @@ async function initializeCustomerAuth() {
 }
 
 // ==========================================
-// START WEBSITE
+// REAL-TIME SELLER ORDER UPDATES
+// ==========================================
+
+let sellerOrderChannel = null;
+
+async function enableSellerRealtimeOrders() {
+  await verifySeller();
+
+  if (sellerOrderChannel) return;
+
+  sellerOrderChannel = supabase
+    .channel("tanisha-seller-orders")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "orders"
+      },
+      () => {
+        if ($("#sellerDashboard") &&
+            !$("#sellerDashboard").hidden) {
+          loadSellerOrders();
+        }
+      }
+    )
+    .subscribe();
+}
+
+function disableSellerRealtimeOrders() {
+  if (sellerOrderChannel) {
+    supabase.removeChannel(sellerOrderChannel);
+    sellerOrderChannel = null;
+  }
+}
+
+// ==========================================
+// WEBSITE INITIALIZATION
 // ==========================================
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
     try {
       await navigator.serviceWorker.register("./sw.js");
+
       console.log("Service worker registered successfully.");
+
     } catch (error) {
-      console.error("Service worker registration failed:", error);
+      console.error(
+        "Service worker registration failed:",
+        error
+      );
     }
   });
 }
@@ -1420,19 +1973,40 @@ if ("serviceWorker" in navigator) {
 setupBasicPage();
 
 if (supabaseConfigured) {
+
   loadProducts();
 
-  // Initialise customer login and restore their session.
   initializeCustomerAuth();
 
-  // Existing seller authentication listener.
   supabase.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_OUT" && !$("#sellerDashboard")?.hidden) {
-      $("#sellerLoginPanel").hidden = false;
-      $("#sellerDashboard").hidden = true;
+
+    if (event === "SIGNED_OUT") {
+      disableSellerRealtimeOrders();
+
+      if ($("#sellerDashboard")) {
+        $("#sellerLoginPanel").hidden = false;
+        $("#sellerDashboard").hidden = true;
+      }
+    }
+
+    if (event === "SIGNED_IN" &&
+        session?.user?.id === SELLER_USER_ID) {
+      enableSellerRealtimeOrders().catch(console.error);
+    }
+
+  });
+
+  // Refresh seller dashboard after a new checkout
+  // if the seller is currently signed in.
+  window.addEventListener("tanisha-order-placed", () => {
+    if ($("#sellerDashboard") &&
+        !$("#sellerDashboard").hidden) {
+      loadSellerOrders();
     }
   });
+
 } else {
+
   const grid = $("#productGrid");
 
   if (grid) {
@@ -1440,6 +2014,8 @@ if (supabaseConfigured) {
       <div class="empty-state">
         <p>Welcome to Tanisha Silk Thread Jewellery!</p>
         <p>Our collection will appear here once the shop is connected.</p>
-      </div>`;
+      </div>
+    `;
   }
+
 }
