@@ -740,7 +740,6 @@ async function placeOrder(event) {
       }`
     );
 
-    // Notify an already logged-in seller's open dashboard.
     window.dispatchEvent(
       new CustomEvent("tanisha-order-placed", {
         detail: { orderId }
@@ -815,8 +814,18 @@ async function openSeller() {
   }
 }
 
+// FIXED SELLER LOGIN FUNCTION
 async function sellerLogin(event) {
   event.preventDefault();
+
+  // Save the form reference before any asynchronous operation.
+  // event.currentTarget can become null after await.
+  const loginForm = event.currentTarget;
+
+  if (!loginForm) {
+    console.error("Seller login form was not found.");
+    return;
+  }
 
   if (!supabaseConfigured) {
     message(
@@ -827,25 +836,35 @@ async function sellerLogin(event) {
     return;
   }
 
-  const form = new FormData(event.currentTarget);
+  const formData = new FormData(loginForm);
 
-  const email = String(form.get("email") || "").trim();
-  const password = String(form.get("password") || "");
+  const email = String(formData.get("email") || "").trim();
+  const password = String(formData.get("password") || "");
 
-  const button =
-    event.currentTarget.querySelector('button[type="submit"]');
+  const button = loginForm.querySelector(
+    'button[type="submit"]'
+  );
 
-  button.disabled = true;
+  const originalButtonText =
+    button?.textContent || "Sign In";
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Signing in...";
+  }
 
   message($("#loginMessage"), "Signing in...");
 
   try {
     const { data, error } = await supabase.auth
-      .signInWithPassword({ email, password });
+      .signInWithPassword({
+        email,
+        password
+      });
 
     if (error) throw error;
 
-    if (data.user.id !== SELLER_USER_ID) {
+    if (!data.user || data.user.id !== SELLER_USER_ID) {
       await supabase.auth.signOut();
 
       throw new Error(
@@ -853,11 +872,14 @@ async function sellerLogin(event) {
       );
     }
 
-    event.currentTarget.reset();
+    // Safely reset the saved form reference.
+    loginForm.reset();
 
     await showSellerDashboard();
 
   } catch (error) {
+    console.error("Seller login error:", error);
+
     message(
       $("#loginMessage"),
       error.message || "Login failed.",
@@ -865,7 +887,10 @@ async function sellerLogin(event) {
     );
 
   } finally {
-    button.disabled = false;
+    if (button) {
+      button.disabled = false;
+      button.textContent = originalButtonText;
+    }
   }
 }
 
@@ -1206,7 +1231,7 @@ async function deleteProduct(id) {
 
     if (error) throw error;
 
-    // Do not delete image files here: historical orders
+    // Keep image files because historical orders
     // may still need to display those product images.
 
     await Promise.all([
@@ -1248,7 +1273,6 @@ async function loadSellerOrders() {
       </div>
     `;
 
-    // Retrieve orders and their items.
     const { data: orders, error: orderError } = await supabase
       .from("orders")
       .select("*, order_items(*)")
@@ -1260,7 +1284,6 @@ async function loadSellerOrders() {
 
     sellerOrdersCache = orderList;
 
-    // Find every ordered product ID.
     const productIds = [
       ...new Set(
         orderList.flatMap(order =>
@@ -1273,7 +1296,6 @@ async function loadSellerOrders() {
 
     let productMap = {};
 
-    // Retrieve product names and original images.
     if (productIds.length) {
       const { data: productData, error: productError } =
         await supabase
@@ -1996,8 +2018,6 @@ if (supabaseConfigured) {
 
   });
 
-  // Refresh seller dashboard after a new checkout
-  // if the seller is currently signed in.
   window.addEventListener("tanisha-order-placed", () => {
     if ($("#sellerDashboard") &&
         !$("#sellerDashboard").hidden) {
