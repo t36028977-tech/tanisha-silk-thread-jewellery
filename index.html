@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -367,6 +366,26 @@
       </form>
 
       <div id="checkoutMessage" class="form-message" aria-live="polite"></div>
+
+      <div id="upiPaymentBox" class="upi-payment-box" hidden>
+        <p class="eyebrow">COMPLETE YOUR PAYMENT</p>
+        <p class="small">
+          Tap below to pay via GPay, PhonePe, or Paytm, or copy the UPI details:
+        </p>
+
+        <p class="small">
+          <strong>GPay Number / UPI ID:</strong> <span id="displayUpiId"></span><br>
+          <strong>Amount:</strong> <span id="displayUpiAmount"></span>
+        </p>
+
+        <a id="upiPayButton" class="primary-button full-button" href="#">
+          Pay now with UPI / GPay <span>↗</span>
+        </a>
+
+        <p class="tiny-note">
+          After paying, please share the payment screenshot on WhatsApp so we can confirm your order faster.
+        </p>
+      </div>
     </section>
   </div>
 
