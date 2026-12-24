@@ -765,6 +765,27 @@ async function placeOrder(event) {
       upiBox.hidden = false;
     }
 
+    const copyBtn = $("#copyUpiButton");
+    if (copyBtn) {
+      copyBtn.textContent = "Copy UPI ID";
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(SHOP_UPI_ID);
+          copyBtn.textContent = "UPI ID copied!";
+        } catch {
+          copyBtn.textContent = SHOP_UPI_ID;
+        }
+      };
+    }
+
+    const waProof = $("#upiWhatsappProof");
+    if (waProof) {
+      const proofText = encodeURIComponent(
+        `Hi ${SHOP_PAYEE_NAME}, I placed Order ${orderId || ""} for ₹${finalAmount}. Sharing my UPI payment screenshot.`
+      );
+      waProof.href = `https://wa.me/${SHOP_WHATSAPP}?text=${proofText}`;
+    }
+
     window.dispatchEvent(
       new CustomEvent("tanisha-order-placed", {
         detail: { orderId }
