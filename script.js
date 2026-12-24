@@ -12,9 +12,82 @@ import {
 const SELLER_USER_ID = "ce33cf54-de8e-4c22-8103-11e46d990e70";
 const IMAGE_BUCKET = "product-images";
 const SHOP_WHATSAPP = "919080881602";
-const SHOP_UPI_ID = "tarunsabari4797-1@okaxis"; // Replace with your mother's exact GPay UPI ID
+const SHOP_UPI_ID = "tarunsabari4797-1@okaxis";
 const SHOP_PAYEE_NAME = "Tanisha Silk Thread Jewellery";
 const VAPID_PUBLIC_KEY = "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1RcclIi2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
+
+const POLICIES = {
+  privacy: {
+    title: "Privacy Policy",
+    html: `
+      <p>Tanisha Silk Thread Jewellery respects your privacy and collects only the information needed to process orders, answer enquiries, and improve your shopping experience.</p>
+      <h3>Information We Collect</h3>
+      <ul>
+        <li>Account details (such as name and email address) when you sign up or sign in.</li>
+        <li>Order and delivery details (name, mobile number, delivery address, and selected items).</li>
+      </ul>
+      <h3>How We Use Information</h3>
+      <p>Your information is used strictly to fulfill orders, coordinate UPI/WhatsApp payment confirmation, and provide customer support. We do not sell your personal data to third parties.</p>
+    `
+  },
+  returns: {
+    title: "Return, Refund and Cancellation Policy",
+    html: `
+      <p>Because silk thread jewellery and floral accessories are handcrafted—often made to order—please review our policy carefully before ordering.</p>
+      <h3>Cancellations</h3>
+      <p>Order cancellation requests are accepted only before dispatch. Contact us on WhatsApp as soon as possible with your order ID.</p>
+      <h3>Returns &amp; Refunds</h3>
+      <ul>
+        <li>Eligible only for items received damaged, defective, or incorrect.</li>
+        <li>Share an unboxing video and clear photos within 24 hours of delivery.</li>
+        <li>Custom or personalized orders are non-returnable unless damaged in transit.</li>
+      </ul>
+    `
+  },
+  shipping: {
+    title: "Shipping and Delivery Policy",
+    html: `
+      <p>Orders are packed carefully to protect delicate threads, beads, and floral details during transit.</p>
+      <h3>Processing &amp; Dispatch</h3>
+      <p>Ready-to-ship items are typically dispatched within 1–3 business days; custom or bulk bridal orders may take longer as confirmed by the seller.</p>
+      <h3>Delivery Charges &amp; Timelines</h3>
+      <p>Shipping fees (if applicable) and estimated delivery timelines depend on location and courier availability and are confirmed at order confirmation.</p>
+    `
+  },
+  terms: {
+    title: "Terms and Conditions",
+    html: `
+      <p>By browsing or placing an order request on Tanisha Silk Thread Jewellery, you agree to these terms.</p>
+      <ul>
+        <li>Product availability and stock are subject to real-time confirmation.</li>
+        <li>Minor variations in colour, finish, or thread shade can occur due to lighting, screens, and handmade craftsmanship.</li>
+        <li>Orders are confirmed once availability and payment details are verified.</li>
+      </ul>
+    `
+  },
+  grievance: {
+    title: "Contact and Grievance Redressal",
+    html: `
+      <p>For order updates, payment screenshot sharing, or complaints, reach out to our support and grievance team:</p>
+      <ul>
+        <li><strong>Shop:</strong> Tanisha Silk Thread Jewellery</li>
+        <li><strong>WhatsApp Support:</strong> <a href="https://wa.me/${SHOP_WHATSAPP}" target="_blank" rel="noopener">+91 90808 81602</a></li>
+        <li><strong>Response Window:</strong> We aim to acknowledge grievances within 48 business hours.</li>
+      </ul>
+    `
+  },
+  business: {
+    title: "Business Information",
+    html: `
+      <ul>
+        <li><strong>Business Name:</strong> Tanisha Silk Thread Jewellery</li>
+        <li><strong>Category:</strong> Handcrafted Silk Thread Jewellery &amp; Accessories</li>
+        <li><strong>Location:</strong> Chennai, Tamil Nadu, India</li>
+        <li><strong>UPI Payee Name:</strong> ${SHOP_PAYEE_NAME}</li>
+      </ul>
+    `
+  }
+};
 
 let products = [];
 let cart = [];
@@ -70,6 +143,19 @@ function openModal(id) {
 function closeModal(id) {
   const element = document.getElementById(id);
   if (element) element.hidden = true;
+}
+
+function openPolicyModal(policyKey) {
+  const policy = POLICIES[policyKey];
+  if (!policy) return;
+
+  const title = $("#policyModalTitle");
+  const body = $("#policyModalBody");
+
+  if (title) title.textContent = policy.title;
+  if (body) body.innerHTML = policy.html;
+
+  openModal("policyModal");
 }
 
 function updateWhatsAppLink() {
@@ -168,37 +254,23 @@ function setupBasicPage() {
 
   updateWhatsAppLink();
 
+  document.querySelectorAll("[data-policy]").forEach(button => {
+    button.addEventListener("click", () => {
+      openPolicyModal(button.dataset.policy);
+    });
+  });
+
   $("#sellerOpen")?.addEventListener("click", openSeller);
   $("#footerSeller")?.addEventListener("click", openSeller);
 
   // Customer authentication
-  $("#customerSignInOpen")?.addEventListener(
-    "click", openCustomerAccount
-  );
-
-  $("#customerSignUpOpen")?.addEventListener(
-    "click", openCustomerSignUp
-  );
-
-  $("#showCustomerSignUp")?.addEventListener(
-    "click", showCustomerSignUp
-  );
-
-  $("#showCustomerSignIn")?.addEventListener(
-    "click", showCustomerSignIn
-  );
-
-  $("#customerSignInForm")?.addEventListener(
-    "submit", customerSignIn
-  );
-
-  $("#customerSignUpForm")?.addEventListener(
-    "submit", customerSignUp
-  );
-
-  $("#customerLogout")?.addEventListener(
-    "click", customerLogout
-  );
+  $("#customerSignInOpen")?.addEventListener("click", openCustomerAccount);
+  $("#customerSignUpOpen")?.addEventListener("click", openCustomerSignUp);
+  $("#showCustomerSignUp")?.addEventListener("click", showCustomerSignUp);
+  $("#showCustomerSignIn")?.addEventListener("click", showCustomerSignIn);
+  $("#customerSignInForm")?.addEventListener("submit", customerSignIn);
+  $("#customerSignUpForm")?.addEventListener("submit", customerSignUp);
+  $("#customerLogout")?.addEventListener("click", customerLogout);
 
   // Shopping cart
   $("#cartOpen")?.addEventListener("click", () => {
@@ -245,7 +317,8 @@ function setupBasicPage() {
     "cartOverlay",
     "checkoutModal",
     "sellerModal",
-    "customerModal"
+    "customerModal",
+    "policyModal"
   ].forEach(id => {
     document.getElementById(id)?.addEventListener("click", event => {
       if (event.target.id === id) closeModal(id);
@@ -384,14 +457,10 @@ function setupBasicPage() {
   });
 
   // Seller order status
-  $("#sellerOrders")?.addEventListener(
-    "change", updateOrderStatus
-  );
+  $("#sellerOrders")?.addEventListener("change", updateOrderStatus);
 
   // Refresh seller orders
-  $("#refreshSellerOrders")?.addEventListener(
-    "click", loadSellerOrders
-  );
+  $("#refreshSellerOrders")?.addEventListener("click", loadSellerOrders);
 }
 
 // ==========================================
@@ -1497,7 +1566,7 @@ function renderSellerOrders(orders, productMap = {}) {
     const whatsapp = phone
       ? `
         <a
-          class="plain-link"
+          class="plain-link order-whatsapp"
           href="https://wa.me/${escapeHTML(phone)}"
           target="_blank"
           rel="noopener"
