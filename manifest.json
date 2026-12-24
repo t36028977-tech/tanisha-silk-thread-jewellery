@@ -1,25 +1,24 @@
-
 {
   "name": "Tanisha Silk Thread Jewellery",
   "short_name": "Tanisha",
   "description": "Handcrafted silk thread jewellery",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#fbf8f3",
   "theme_color": "#8d5267",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "./tanisha-logo.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
-      "src": "/icon-512.png",
+      "src": "./tanisha-logo.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
