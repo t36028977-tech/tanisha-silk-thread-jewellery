@@ -1,4 +1,3 @@
-
 import {
   supabase,
   customerSupabase,
@@ -13,6 +12,8 @@ import {
 const SELLER_USER_ID = "ce33cf54-de8e-4c22-8103-11e46d990e70";
 const IMAGE_BUCKET = "product-images";
 const SHOP_WHATSAPP = "919080881602";
+const SHOP_UPI_ID = "tarunsabari4797-1@okaxis"; // Replace with your mother's exact GPay UPI ID
+const SHOP_PAYEE_NAME = "Tanisha Silk Thread Jewellery";
 const VAPID_PUBLIC_KEY = "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1RcclIi2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
 
 let products = [];
@@ -212,6 +213,10 @@ function setupBasicPage() {
     if ($("#checkoutTotal")) {
       $("#checkoutTotal").textContent = money(cartTotal());
     }
+
+    const upiBox = $("#upiPaymentBox");
+    if (upiBox) upiBox.hidden = true;
+    message($("#checkoutMessage"), "");
 
     openModal("checkoutModal");
   });
@@ -713,6 +718,8 @@ async function placeOrder(event) {
       quantity: item.quantity
     }));
 
+    const finalAmount = cartTotal().toFixed(2);
+
     const { data, error } = await supabase.rpc(
       "place_order",
       {
@@ -740,16 +747,29 @@ async function placeOrder(event) {
       }`
     );
 
+    const note = `Order ${orderId || "Tanisha"}`;
+    const upiURL =
+      `upi://pay?pa=${encodeURIComponent(SHOP_UPI_ID)}` +
+      `&pn=${encodeURIComponent(SHOP_PAYEE_NAME)}` +
+      `&am=${finalAmount}` +
+      `&cu=INR` +
+      `&tn=${encodeURIComponent(note)}`;
+
+    const upiBox = $("#upiPaymentBox");
+    const upiButton = $("#upiPayButton");
+
+    if (upiBox && upiButton) {
+      if ($("#displayUpiId")) $("#displayUpiId").textContent = SHOP_UPI_ID;
+      if ($("#displayUpiAmount")) $("#displayUpiAmount").textContent = money(finalAmount);
+      upiButton.href = upiURL;
+      upiBox.hidden = false;
+    }
+
     window.dispatchEvent(
       new CustomEvent("tanisha-order-placed", {
         detail: { orderId }
       })
     );
-
-    setTimeout(() => {
-      closeModal("checkoutModal");
-      closeModal("cartOverlay");
-    }, 3500);
 
   } catch (error) {
     console.error("Order placement error:", error);
@@ -814,12 +834,9 @@ async function openSeller() {
   }
 }
 
-// FIXED SELLER LOGIN FUNCTION
 async function sellerLogin(event) {
   event.preventDefault();
 
-  // Save the form reference before any asynchronous operation.
-  // event.currentTarget can become null after await.
   const loginForm = event.currentTarget;
 
   if (!loginForm) {
@@ -872,7 +889,6 @@ async function sellerLogin(event) {
       );
     }
 
-    // Safely reset the saved form reference.
     loginForm.reset();
 
     await showSellerDashboard();
@@ -1230,9 +1246,6 @@ async function deleteProduct(id) {
       .eq("id", id);
 
     if (error) throw error;
-
-    // Keep image files because historical orders
-    // may still need to display those product images.
 
     await Promise.all([
       loadSellerProducts(),
