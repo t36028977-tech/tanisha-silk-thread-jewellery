@@ -1,3 +1,21 @@
+const CACHE_NAME = "tanisha-jewellery-v1";
+
+self.addEventListener("install", () => {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+// Required by Chrome for PWA installability alongside push handling
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
+  );
+});
 
 self.addEventListener("push", (event) => {
   let data = {};
@@ -30,10 +48,8 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const url = new URL(
-    event.notification.data.url || "/",
-    self.location.origin
-  ).href;
+  const targetPath = event.notification?.data?.url || "/";
+  const url = new URL(targetPath, self.location.origin).href;
 
   event.waitUntil(
     clients.matchAll({
