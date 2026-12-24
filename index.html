@@ -174,24 +174,45 @@
   </main>
 
   <footer class="site-footer">
-    <a class="brand footer-brand" href="#">
-      <span class="brand-mark">T</span>
-      <span>
-        <strong>TANISHA</strong>
-        <small>SILK THREAD JEWELLERY</small>
-      </span>
-    </a>
+    <div class="footer-brand-block">
+      <a class="brand footer-brand" href="#">
+        <span class="brand-mark">T</span>
+        <span>
+          <strong>TANISHA SILK THREAD<br>JEWELLERY</strong>
+        </span>
+      </a>
 
-    <p>
-      Handcrafted with love. ©
-      <span id="year"></span>
-      Tanisha Silk Thread Jewellery.
-    </p>
+      <p class="footer-copy">
+        Handcrafted with love. © <span id="year"></span>
+      </p>
 
-    <button id="footerSeller" class="footer-login" type="button">
-      Seller access
-    </button>
+      <button id="footerSeller" class="footer-login" type="button">
+        Seller access
+      </button>
+    </div>
+
+    <div class="footer-policies" aria-label="Customer Policies">
+      <h3>Customer Policies</h3>
+      <ul>
+        <li><button type="button" class="policy-link" data-policy="privacy">Privacy Policy</button></li>
+        <li><button type="button" class="policy-link" data-policy="returns">Return, Refund and Cancellation Policy</button></li>
+        <li><button type="button" class="policy-link" data-policy="shipping">Shipping and Delivery Policy</button></li>
+        <li><button type="button" class="policy-link" data-policy="terms">Terms and Conditions</button></li>
+        <li><button type="button" class="policy-link" data-policy="grievance">Contact and Grievance Redressal</button></li>
+        <li><button type="button" class="policy-link" data-policy="business">Business Information</button></li>
+      </ul>
+    </div>
   </footer>
+
+  <!-- POLICY MODAL -->
+  <div class="modal-overlay" id="policyModal" hidden>
+    <section class="modal policy-modal" role="dialog" aria-modal="true" aria-labelledby="policyModalTitle">
+      <button class="icon-button modal-close" data-close="policyModal" aria-label="Close policy">×</button>
+      <p class="eyebrow">CUSTOMER POLICIES</p>
+      <h2 id="policyModalTitle">Policy</h2>
+      <div id="policyModalBody" class="policy-body"></div>
+    </section>
+  </div>
 
   <!-- CUSTOMER SIGN IN / REGISTRATION / ACCOUNT -->
   <div class="modal-overlay" id="customerModal" hidden>
