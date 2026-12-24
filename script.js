@@ -53,6 +53,8 @@ const imageURL = (path) => {
     .getPublicUrl(path).data.publicUrl;
 };
 
+const getStock = (product) => Math.max(0, Number(product?.stock) || 0);
+
 function message(element, text, isError = false) {
   if (!element) return;
 
@@ -336,6 +338,8 @@ function setupBasicPage() {
 
     const id = button.dataset.id;
     const action = button.dataset.cartAction;
+    const product = products.find(item => item.id === id);
+    const maxStock = getStock(product);
 
     if (action === "remove") {
       cart = cart.filter(item => item.id !== id);
@@ -344,7 +348,15 @@ function setupBasicPage() {
       const item = cart.find(entry => entry.id === id);
 
       if (item) {
-        item.quantity += action === "increase" ? 1 : -1;
+        if (action === "increase") {
+          if (item.quantity >= maxStock) {
+            alert(`Only ${maxStock} left in stock.`);
+            return;
+          }
+          item.quantity++;
+        } else {
+          item.quantity--;
+        }
 
         if (item.quantity <= 0) {
           cart = cart.filter(entry => entry.id !== id);
@@ -501,6 +513,8 @@ function renderProducts() {
       : [];
 
     const photo = paths.length ? imageURL(paths[0]) : "";
+    const stock = getStock(product);
+    const outOfStock = stock <= 0;
 
     return `
       <article class="product-card">
@@ -521,7 +535,8 @@ function renderProducts() {
         <div class="product-info">
 
           <span class="product-category">
-            ${escapeHTML(product.category || "Jewellery")}
+            ${escapeHTML(product.category || "Jewellery")} ·
+            ${outOfStock ? "Out of stock" : `${stock} in stock`}
           </span>
 
           <h3>${escapeHTML(product.name)}</h3>
@@ -538,8 +553,9 @@ function renderProducts() {
 
             <button class="add-button"
                     data-add="${escapeHTML(product.id)}"
-                    type="button">
-              Add to bag +
+                    type="button"
+                    ${outOfStock ? "disabled" : ""}>
+              ${outOfStock ? "Sold out" : "Add to bag +"}
             </button>
 
           </div>
@@ -557,9 +573,23 @@ function addToCart(id) {
   const product = products.find(item => item.id === id);
   if (!product) return;
 
+  const stock = getStock(product);
+  if (stock <= 0) {
+    if ($("#shopMessage")) {
+      $("#shopMessage").textContent = `${product.name} is currently out of stock.`;
+    }
+    return;
+  }
+
   const existing = cart.find(item => item.id === id);
 
   if (existing) {
+    if (existing.quantity >= stock) {
+      if ($("#shopMessage")) {
+        $("#shopMessage").textContent = `Only ${stock} of ${product.name} available in stock.`;
+      }
+      return;
+    }
     existing.quantity++;
   } else {
     cart.push({ id, quantity: 1 });
@@ -586,9 +616,15 @@ function renderCart() {
   const container = $("#cartItems");
   if (!container) return;
 
-  cart = cart.filter(
-    item => products.some(p => p.id === item.id)
-  );
+  cart = cart
+    .map(item => {
+      const product = products.find(p => p.id === item.id);
+      if (!product) return null;
+      const maxStock = getStock(product);
+      if (maxStock <= 0) return null;
+      return { ...item, quantity: Math.min(item.quantity, maxStock) };
+    })
+    .filter(Boolean);
 
   if (!cart.length) {
     container.innerHTML = `
@@ -617,7 +653,7 @@ function renderCart() {
 
           <div>
             <h4>${escapeHTML(product.name)}</h4>
-            <small>${money(product.price)}</small>
+            <small>${money(product.price)} · ${getStock(product)} left</small>
 
             <div class="quantity-controls">
 
@@ -739,6 +775,11 @@ async function placeOrder(event) {
     cart = [];
     renderCart();
     form.reset();
+
+    await loadProducts();
+    if ($("#sellerDashboard") && !$("#sellerDashboard").hidden) {
+      await loadSellerProducts();
+    }
 
     message(
       $("#checkoutMessage"),
@@ -1051,6 +1092,7 @@ function renderSellerProducts() {
   container.innerHTML = list.map(product => {
     const path = product.image_paths?.[0];
     const photo = path ? imageURL(path) : "";
+    const stock = getStock(product);
 
     return `
       <div class="seller-item">
@@ -1067,6 +1109,7 @@ function renderSellerProducts() {
 
           <small>
             ${money(product.price)} ·
+            Stock: ${stock} ·
             ${escapeHTML(product.category || "")} ·
             ${product.active ? "Active" : "Hidden"}
           </small>
@@ -1105,6 +1148,7 @@ function editProduct(id) {
   form.elements.name.value = product.name;
   form.elements.description.value = product.description || "";
   form.elements.price.value = product.price;
+  form.elements.stock.value = getStock(product);
   form.elements.category.value = product.category || "";
   form.elements.images.value = "";
 
@@ -1125,6 +1169,7 @@ function clearProductForm() {
   form.reset();
 
   form.elements.id.value = "";
+  form.elements.stock.value = "1";
 
   $("#productFormTitle").textContent = "Add a product";
 
@@ -1150,14 +1195,16 @@ async function saveProduct(event) {
       String(formData.get("category") || "").trim();
 
     const price = Number(formData.get("price"));
+    const stock = Number(formData.get("stock"));
 
     const files = Array.from(
       form.elements.images.files || []
     );
 
     if (!name || !category ||
-        !Number.isFinite(price) || price < 0) {
-      throw new Error("Enter a valid product name, category and price.");
+        !Number.isFinite(price) || price < 0 ||
+        !Number.isInteger(stock) || stock < 0) {
+      throw new Error("Enter a valid product name, category, price and stock.");
     }
 
     if (files.length > 5) {
@@ -1208,6 +1255,7 @@ async function saveProduct(event) {
       name,
       description,
       price,
+      stock,
       category,
       image_paths: imagePaths,
       active: true
