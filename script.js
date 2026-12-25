@@ -67,8 +67,16 @@ const escapeHTML = (value = "") =>
 
 const imageURL = (path) => {
   if (!path) return "";
-  const cleanPath = String(path).replace(/^\/+/, "");
-  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(cleanPath).data.publicUrl;
+  const raw =
+    typeof path === "string"
+      ? path
+      : path?.path || path?.name || path?.url || "";
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) return encodeURI(raw);
+  const cleanPath = String(raw).replace(/^\/+/, "");
+  const publicUrl =
+    supabase.storage.from(IMAGE_BUCKET).getPublicUrl(cleanPath)?.data?.publicUrl || "";
+  return publicUrl ? encodeURI(publicUrl) : "";
 };
 
 const getStock = (product) => Math.max(0, Number(product?.stock) || 0);
@@ -529,22 +537,29 @@ function sendOrderListOnWhatsApp() {
       const quantity = Number(item.quantity) || 1;
       const unitPrice = Number(product.price) || 0;
       const lineTotal = unitPrice * quantity;
-      const paths = Array.isArray(product.image_paths) ? product.image_paths.filter(Boolean) : [];
+
+      let rawPaths = product.image_paths;
+      if (typeof rawPaths === "string") {
+        try {
+          rawPaths = JSON.parse(rawPaths);
+        } catch {
+          rawPaths = rawPaths ? [rawPaths] : [];
+        }
+      }
+
+      const paths = Array.isArray(rawPaths) ? rawPaths.filter(Boolean) : [];
       const photoUrls = paths.map(imageURL).filter(Boolean);
 
       const details = [
-        `${index + 1}. ${product.name} × ${quantity} (${money(lineTotal)})`,
-        `   Category: ${product.category || "Jewellery"}`,
-        `   Product ID: ${product.id}`
+        `${index + 1}. ${product.name} x ${quantity} (${money(lineTotal)})`,
+        `Category: ${product.category || "Jewellery"}`,
+        `Product ID: ${product.id}`
       ];
 
       if (photoUrls.length) {
-        details.push(`   Image: ${photoUrls[0]}`);
-        if (photoUrls.length > 1) {
-          details.push(`   More photos: ${photoUrls.slice(1).join(" ")}`);
-        }
+        details.push(`Photo: ${photoUrls[0]}`);
       } else {
-        details.push("   Image: No photo uploaded");
+        details.push("Photo: Not available");
       }
 
       return details.join("\n");
@@ -563,9 +578,13 @@ function sendOrderListOnWhatsApp() {
     `Delivery address: ${customerAddress}`
   ].join("\n");
 
-  message(statusEl, "Opening WhatsApp with your order details...");
   const url = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(text)}`;
-  window.open(url, "_blank", "noopener");
+  message(statusEl, "Opening WhatsApp with your order details...");
+
+  const opened = window.open(url, "_blank", "noopener");
+  if (!opened) {
+    window.location.href = url;
+  }
 }
 
 // ==========================================
