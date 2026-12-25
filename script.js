@@ -53,7 +53,7 @@ const POLICIES = {
       <h3>Processing &amp; Dispatch</h3>
       <p>Ready-to-ship items are typically dispatched within 1–3 business days; custom or bulk bridal orders may take longer as confirmed by the seller.</p>
       <h3>Delivery Charges &amp; Timelines</h3>
-      <p>Shipping charges are ₹70 within Tamil Nadu and ₹100 outside Tamil Nadu. Estimated delivery timelines depend on location and courier availability and are confirmed at order confirmation.</p>
+      <p>Shipping charges are ₹70 within Tamil Nadu and ₹100 outside Tamil Nadu (*shipping charges varies above 500 g). Estimated delivery timelines depend on location and courier availability and are confirmed at order confirmation.</p>
     `
   },
   terms: {
