@@ -1,6 +1,5 @@
 import {
   supabase,
-  customerSupabase,
   supabaseConfigured
 } from "./supabase.js";
 
@@ -25,7 +24,6 @@ const POLICIES = {
       <p>Tanisha Silk Thread Jewellery respects your privacy and collects only the information needed to process orders, answer enquiries, and improve your shopping experience.</p>
       <h3>Information We Collect</h3>
       <ul>
-        <li>Account details (such as name and email address) when you sign up or sign in.</li>
         <li>Order and delivery details (name, mobile number, delivery address, and selected items).</li>
       </ul>
       <h3>How We Use Information</h3>
@@ -95,7 +93,6 @@ let products = [];
 let cart = [];
 let viewerImages = [];
 let viewerIndex = 0;
-let customerUser = null;
 let sellerOrdersCache = [];
 let sellerOrderChannel = null;
 
@@ -229,15 +226,6 @@ function setupBasicPage() {
   $("#sellerOpen")?.addEventListener("click", openSeller);
   $("#footerSeller")?.addEventListener("click", openSeller);
 
-  // Customer authentication
-  $("#customerSignInOpen")?.addEventListener("click", openCustomerAccount);
-  $("#customerSignUpOpen")?.addEventListener("click", openCustomerSignUp);
-  $("#showCustomerSignUp")?.addEventListener("click", showCustomerSignUp);
-  $("#showCustomerSignIn")?.addEventListener("click", showCustomerSignIn);
-  $("#customerSignInForm")?.addEventListener("submit", customerSignIn);
-  $("#customerSignUpForm")?.addEventListener("submit", customerSignUp);
-  $("#customerLogout")?.addEventListener("click", customerLogout);
-
   // Shopping cart
   $("#cartOpen")?.addEventListener("click", () => {
     renderCart();
@@ -273,7 +261,7 @@ function setupBasicPage() {
     });
   });
 
-  ["cartOverlay", "checkoutModal", "sellerModal", "customerModal", "policyModal"].forEach((id) => {
+  ["cartOverlay", "checkoutModal", "sellerModal", "policyModal"].forEach((id) => {
     document.getElementById(id)?.addEventListener("click", (event) => {
       if (event.target.id === id) closeModal(id);
     });
@@ -1138,178 +1126,6 @@ function closeViewer() {
 }
 
 // ==========================================
-// CUSTOMER ACCOUNT INTERFACE
-// ==========================================
-function updateCustomerInterface(user) {
-  customerUser = user || null;
-  const signIn = $("#customerSignInOpen");
-  const signUp = $("#customerSignUpOpen");
-  const authPanel = $("#customerAuthPanel");
-  const accountPanel = $("#customerAccountPanel");
-
-  if (customerUser) {
-    if (signIn) signIn.textContent = "My Account";
-    if (signUp) signUp.hidden = true;
-    if (authPanel) authPanel.hidden = true;
-    if (accountPanel) accountPanel.hidden = false;
-    if ($("#customerAccountEmail")) $("#customerAccountEmail").textContent = customerUser.email || "";
-  } else {
-    if (signIn) signIn.textContent = "Sign In";
-    if (signUp) signUp.hidden = false;
-    if (authPanel) authPanel.hidden = false;
-    if (accountPanel) accountPanel.hidden = true;
-  }
-}
-
-function openCustomerAccount() {
-  openModal("customerModal");
-  if (customerUser) {
-    $("#customerAuthPanel").hidden = true;
-    $("#customerAccountPanel").hidden = false;
-    if ($("#customerAccountEmail")) $("#customerAccountEmail").textContent = customerUser.email || "";
-  } else {
-    showCustomerSignIn();
-  }
-}
-
-function openCustomerSignUp() {
-  openModal("customerModal");
-  if (customerUser) {
-    openCustomerAccount();
-    return;
-  }
-  showCustomerSignUp();
-}
-
-function showCustomerSignUp() {
-  $("#customerAuthPanel").hidden = false;
-  $("#customerAccountPanel").hidden = true;
-  $("#customerSignInPanel").hidden = true;
-  $("#customerSignUpPanel").hidden = false;
-  message($("#customerAuthMessage"), "");
-}
-
-function showCustomerSignIn() {
-  $("#customerAuthPanel").hidden = false;
-  $("#customerAccountPanel").hidden = true;
-  $("#customerSignInPanel").hidden = false;
-  $("#customerSignUpPanel").hidden = true;
-  message($("#customerAuthMessage"), "");
-}
-
-async function customerSignUp(event) {
-  event.preventDefault();
-  if (!supabaseConfigured) {
-    message($("#customerAuthMessage"), "The shop database is not configured.", true);
-    return;
-  }
-  const form = event.currentTarget;
-  const formData = new FormData(form);
-  const name = String(formData.get("name") || "").trim();
-  const email = String(formData.get("email") || "").trim();
-  const password = String(formData.get("password") || "");
-  const confirmPassword = String(formData.get("confirmPassword") || "");
-
-  if (name.length < 2) return message($("#customerAuthMessage"), "Please enter your full name.", true);
-  if (password.length < 8) return message($("#customerAuthMessage"), "Password must contain at least 8 characters.", true);
-  if (password !== confirmPassword) return message($("#customerAuthMessage"), "The passwords do not match.", true);
-
-  const button = form.querySelector('button[type="submit"]');
-  button.disabled = true;
-  button.textContent = "Creating account...";
-  try {
-    const { data, error } = await customerSupabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: name },
-        emailRedirectTo: window.location.origin + window.location.pathname
-      }
-    });
-    if (error) throw error;
-    form.reset();
-    if (data.session && data.user) {
-      updateCustomerInterface(data.user);
-      $("#customerAuthPanel").hidden = true;
-      $("#customerAccountPanel").hidden = false;
-      message($("#customerAccountMessage"), "Your account has been created successfully!");
-    } else {
-      message($("#customerAuthMessage"), "Registration successful! Please verify your email and then sign in.");
-      setTimeout(showCustomerSignIn, 7000);
-    }
-  } catch (error) {
-    console.error(error);
-    message($("#customerAuthMessage"), error.message || "Unable to create your account.", true);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Create Account";
-  }
-}
-
-async function customerSignIn(event) {
-  event.preventDefault();
-  if (!supabaseConfigured) {
-    message($("#customerAuthMessage"), "The shop database is not configured.", true);
-    return;
-  }
-  const form = event.currentTarget;
-  const formData = new FormData(form);
-  const email = String(formData.get("email") || "").trim();
-  const password = String(formData.get("password") || "");
-  const button = form.querySelector('button[type="submit"]');
-  button.disabled = true;
-  button.textContent = "Signing in...";
-  try {
-    const { data, error } = await customerSupabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    updateCustomerInterface(data.user);
-    form.reset();
-    $("#customerAuthPanel").hidden = true;
-    $("#customerAccountPanel").hidden = false;
-    message($("#customerAccountMessage"), "You have signed in successfully!");
-  } catch (error) {
-    console.error(error);
-    message($("#customerAuthMessage"), error.message || "Sign in failed.", true);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Sign In";
-  }
-}
-
-async function customerLogout() {
-  const button = $("#customerLogout");
-  button.disabled = true;
-  button.textContent = "Signing out...";
-  try {
-    const { error } = await customerSupabase.auth.signOut();
-    if (error) throw error;
-    updateCustomerInterface(null);
-    showCustomerSignIn();
-    message($("#customerAuthMessage"), "You have signed out successfully.");
-  } catch (error) {
-    console.error(error);
-    message($("#customerAccountMessage"), error.message || "Unable to sign out.", true);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Sign Out";
-  }
-}
-
-async function initializeCustomerAuth() {
-  try {
-    const { data, error } = await customerSupabase.auth.getSession();
-    if (error) throw error;
-    updateCustomerInterface(data.session?.user || null);
-    customerSupabase.auth.onAuthStateChange((_event, session) => {
-      updateCustomerInterface(session?.user || null);
-    });
-  } catch (error) {
-    console.error("Customer session error:", error);
-    updateCustomerInterface(null);
-  }
-}
-
-// ==========================================
 // REAL-TIME SELLER ORDER UPDATES
 // ==========================================
 async function enableSellerRealtimeOrders() {
@@ -1348,7 +1164,6 @@ window.addEventListener("load", async () => {
 
   if (supabaseConfigured) {
     loadProducts();
-    initializeCustomerAuth();
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         disableSellerRealtimeOrders();
