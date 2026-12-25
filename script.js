@@ -19,18 +19,19 @@ const POLICIES = {
   shipping: {
     title: "Shipping Info",
     html: `
+      <p><strong>Dispatch Timeline:</strong> Ready-to-ship pieces are typically dispatched within 1–3 business days. Custom or bulk bridal orders may take longer and are confirmed on WhatsApp.</p>
       <p>Shipping is calculated on WhatsApp based on your location and parcel weight.</p>
       <p>Payment details are shared privately inside WhatsApp only after we confirm stock availability and shipping charges.</p>
-      <p>Ready-to-ship pieces are packed carefully to protect delicate silk threads, beads, and floral details.</p>
+      <p><strong>Damage &amp; Replacement Note:</strong> If an item arrives damaged, an unboxing video is required to request a replacement.</p>
     `
   },
   returns: {
     title: "Handmade Return & Damage Policy",
     html: `
-      <p>Because silk thread jewellery and floral accessories are handcrafted, minor variations in colour or finish can occur.</p>
+      <p>Because silk thread jewellery and floral accessories are handcrafted in India, minor variations in colour or finish can occur.</p>
       <ul>
-        <li>Returns or replacements are considered only for items received damaged, defective, or incorrect.</li>
-        <li>Please share an unboxing video and clear photos on WhatsApp within 24 hours of delivery.</li>
+        <li><strong>Dispatch Timeline:</strong> Ready-to-ship orders are dispatched within 1–3 business days; custom orders follow the timeline confirmed on WhatsApp.</li>
+        <li><strong>Damaged Items:</strong> Damaged, defective, or incorrect items are eligible for replacement only if you share a clear unboxing video and photos on WhatsApp within 24 hours of delivery.</li>
         <li>Custom or made-to-order pieces are non-returnable unless damaged in transit.</li>
       </ul>
     `
