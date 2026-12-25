@@ -67,7 +67,8 @@ const escapeHTML = (value = "") =>
 
 const imageURL = (path) => {
   if (!path) return "";
-  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+  const cleanPath = String(path).replace(/^\/+/, "");
+  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(cleanPath).data.publicUrl;
 };
 
 const getStock = (product) => Math.max(0, Number(product?.stock) || 0);
@@ -524,14 +525,37 @@ function sendOrderListOnWhatsApp() {
     .map((item, index) => {
       const product = products.find((p) => p.id === item.id);
       if (!product) return null;
-      const lineTotal = Number(product.price) * item.quantity;
-      return `${index + 1}. ${product.name} × ${item.quantity} (${money(lineTotal)})`;
+
+      const quantity = Number(item.quantity) || 1;
+      const unitPrice = Number(product.price) || 0;
+      const lineTotal = unitPrice * quantity;
+      const paths = Array.isArray(product.image_paths) ? product.image_paths.filter(Boolean) : [];
+      const photoUrls = paths.map(imageURL).filter(Boolean);
+
+      const details = [
+        `${index + 1}. ${product.name} × ${quantity} (${money(lineTotal)})`,
+        `   Category: ${product.category || "Jewellery"}`,
+        `   Product ID: ${product.id}`
+      ];
+
+      if (photoUrls.length) {
+        details.push(`   Image: ${photoUrls[0]}`);
+        if (photoUrls.length > 1) {
+          details.push(`   More photos: ${photoUrls.slice(1).join(" ")}`);
+        }
+      } else {
+        details.push("   Image: No photo uploaded");
+      }
+
+      return details.join("\n");
     })
     .filter(Boolean);
 
   const text = [
     `Hi ${SHOP_PAYEE_NAME}, I would like to enquire about ordering these items:`,
+    "",
     ...lines,
+    "",
     `Items subtotal: ${money(cartTotal())}`,
     "Shipping: To be calculated on WhatsApp based on my location.",
     `Name: ${customerName}`,
