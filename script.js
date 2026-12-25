@@ -13,6 +13,8 @@ const IMAGE_BUCKET = "product-images";
 const SHOP_WHATSAPP = "919080881602";
 const SHOP_UPI_ID = "tarunsabari4797-1@okaxis";
 const SHOP_PAYEE_NAME = "Tanisha Silk Thread Jewellery";
+const SHIPPING_TN = 70;
+const SHIPPING_OTHER = 100;
 const VAPID_PUBLIC_KEY =
   "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1Rcclli2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
 
@@ -51,7 +53,7 @@ const POLICIES = {
       <h3>Processing &amp; Dispatch</h3>
       <p>Ready-to-ship items are typically dispatched within 1–3 business days; custom or bulk bridal orders may take longer as confirmed by the seller.</p>
       <h3>Delivery Charges &amp; Timelines</h3>
-      <p>Shipping fees (if applicable) and estimated delivery timelines depend on location and courier availability and are confirmed at order confirmation.</p>
+      <p>Shipping charges are ₹70 within Tamil Nadu and ₹100 outside Tamil Nadu. Estimated delivery timelines depend on location and courier availability and are confirmed at order confirmation.</p>
     `
   },
   terms: {
@@ -247,9 +249,7 @@ function setupBasicPage() {
       alert("Your shopping bag is empty.");
       return;
     }
-    if ($("#checkoutTotal")) {
-      $("#checkoutTotal").textContent = money(cartTotal());
-    }
+    updateCheckoutTotals();
     const upiBox = $("#upiPaymentBox");
     if (upiBox) upiBox.hidden = true;
     message($("#checkoutMessage"), "");
@@ -286,6 +286,7 @@ function setupBasicPage() {
 
   // Forms
   $("#checkoutForm")?.addEventListener("submit", placeOrder);
+  $("#shippingState")?.addEventListener("change", updateCheckoutTotals);
   $("#sellerLoginForm")?.addEventListener("submit", sellerLogin);
   $("#forgotPassword")?.addEventListener("click", resetPassword);
   $("#sellerLogout")?.addEventListener("click", sellerLogout);
@@ -525,6 +526,20 @@ function cartTotal() {
   }, 0);
 }
 
+function getShippingCost(stateValue = $("#shippingState")?.value || "TN") {
+  return stateValue === "TN" ? SHIPPING_TN : SHIPPING_OTHER;
+}
+
+function updateCheckoutTotals() {
+  const subtotal = cartTotal();
+  const shipping = cart.length ? getShippingCost() : 0;
+  const grandTotal = subtotal + shipping;
+
+  if ($("#checkoutSubtotal")) $("#checkoutSubtotal").textContent = money(subtotal);
+  if ($("#checkoutShipping")) $("#checkoutShipping").textContent = money(shipping);
+  if ($("#checkoutTotal")) $("#checkoutTotal").textContent = money(grandTotal);
+}
+
 function renderCart() {
   const container = $("#cartItems");
   if (!container) return;
@@ -572,8 +587,8 @@ function renderCart() {
 
   const total = money(cartTotal());
   if ($("#cartTotal")) $("#cartTotal").textContent = total;
-  if ($("#checkoutTotal")) $("#checkoutTotal").textContent = total;
   if ($("#cartCount")) $("#cartCount").textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+  updateCheckoutTotals();
 }
 
 // ==========================================
@@ -595,6 +610,7 @@ async function placeOrder(event) {
   const formData = new FormData(form);
   const customerName = String(formData.get("name") || "").trim();
   const phone = String(formData.get("phone") || "").trim();
+  const state = String(formData.get("state") || "TN");
   const address = String(formData.get("address") || "").trim();
 
   if (!customerName || !phone || !address) {
@@ -602,17 +618,25 @@ async function placeOrder(event) {
     return;
   }
 
+  const isTamilNadu = state === "TN";
+  const shippingCost = getShippingCost(state);
+  const shippingLabel = isTamilNadu
+    ? `Tamil Nadu (Shipping: ₹${SHIPPING_TN})`
+    : `Outside Tamil Nadu (Shipping: ₹${SHIPPING_OTHER})`;
+  const addressWithShipping = `${address}\n[${shippingLabel}]`;
+
   button.disabled = true;
   button.textContent = "Placing order...";
 
   try {
     const items = cart.map((item) => ({ product_id: item.id, quantity: item.quantity }));
-    const finalAmount = cartTotal().toFixed(2);
+    const productSubtotal = cartTotal();
+    const finalAmount = (productSubtotal + shippingCost).toFixed(2);
 
     const { data, error } = await supabase.rpc("place_order", {
       p_customer_name: customerName,
       p_phone: phone,
-      p_address: address,
+      p_address: addressWithShipping,
       p_items: items
     });
     if (error) throw error;
@@ -621,6 +645,7 @@ async function placeOrder(event) {
     cart = [];
     renderCart();
     form.reset();
+    if ($("#shippingState")) $("#shippingState").value = state;
     await loadProducts();
     if ($("#sellerDashboard") && !$("#sellerDashboard").hidden) {
       await loadSellerProducts();
@@ -641,6 +666,8 @@ async function placeOrder(event) {
     const upiButton = $("#upiPayButton");
     if (upiBox && upiButton) {
       if ($("#displayUpiId")) $("#displayUpiId").textContent = SHOP_UPI_ID;
+      if ($("#displayUpiSubtotal")) $("#displayUpiSubtotal").textContent = money(productSubtotal);
+      if ($("#displayUpiShipping")) $("#displayUpiShipping").textContent = money(shippingCost);
       if ($("#displayUpiAmount")) $("#displayUpiAmount").textContent = money(finalAmount);
       upiButton.href = upiURL;
       upiBox.hidden = false;
@@ -662,7 +689,11 @@ async function placeOrder(event) {
     const waProof = $("#upiWhatsappProof");
     if (waProof) {
       const proofText = encodeURIComponent(
-        `Hi ${SHOP_PAYEE_NAME}, I placed Order ${orderId || ""} for ₹${finalAmount}. Sharing my UPI payment screenshot.`
+        `Hi ${SHOP_PAYEE_NAME}, I placed Order ${orderId || ""}.\n` +
+        `Products: ₹${productSubtotal.toFixed(2)}\n` +
+        `Shipping (${isTamilNadu ? "Tamil Nadu" : "Outside Tamil Nadu"}): ₹${shippingCost}\n` +
+        `Total Paid: ₹${finalAmount}\n` +
+        `Sharing my UPI payment screenshot.`
       );
       waProof.href = `https://wa.me/${SHOP_WHATSAPP}?text=${proofText}`;
     }
