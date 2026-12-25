@@ -230,6 +230,21 @@
       <div id="cartItems" class="cart-items"></div>
 
       <div class="cart-bottom">
+        <div class="form-stack" id="whatsappEnquiryFields">
+          <label>
+            Your name
+            <input id="enquiryName" type="text" autocomplete="name" placeholder="Enter your name">
+          </label>
+          <label>
+            Phone number
+            <input id="enquiryPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 9876543210">
+          </label>
+          <label>
+            Delivery address
+            <textarea id="enquiryAddress" rows="2" autocomplete="street-address" placeholder="House/flat, street, city, PIN"></textarea>
+          </label>
+        </div>
+
         <div class="total-row">
           <span>Subtotal</span>
           <strong id="cartTotal">₹0</strong>
@@ -237,6 +252,7 @@
         <p class="tiny-note">
           Shipping calculated on WhatsApp based on your location. Payment details are shared privately after confirming stock and shipping.
         </p>
+        <p id="cartEnquiryMessage" class="form-message" aria-live="polite"></p>
         <button id="sendOrderWhatsapp" class="primary-button full-button" type="button">
           Send Order List on WhatsApp <span>↗</span>
         </button>
