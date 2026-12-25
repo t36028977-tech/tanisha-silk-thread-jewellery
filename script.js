@@ -10,80 +10,28 @@ import {
 const SELLER_USER_ID = "ce33cf54-de8e-4c22-8103-11e46d990e70";
 const IMAGE_BUCKET = "product-images";
 const SHOP_WHATSAPP = "919080881602";
-const SHOP_UPI_ID = "tarunsabari4797-1@okaxis";
+const SHOP_EMAIL = "tarunsabari4797@gmail.com";
 const SHOP_PAYEE_NAME = "Tanisha Silk Thread Jewellery";
-const SHIPPING_TN = 70;
-const SHIPPING_OTHER = 100;
 const VAPID_PUBLIC_KEY =
   "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1Rcclli2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
 
 const POLICIES = {
-  privacy: {
-    title: "Privacy Policy",
+  shipping: {
+    title: "Shipping Info",
     html: `
-      <p>Tanisha Silk Thread Jewellery respects your privacy and collects only the information needed to process orders, answer enquiries, and improve your shopping experience.</p>
-      <h3>Information We Collect</h3>
-      <ul>
-        <li>Order and delivery details (name, mobile number, delivery address, and selected items).</li>
-      </ul>
-      <h3>How We Use Information</h3>
-      <p>Your information is used strictly to fulfill orders, coordinate UPI/WhatsApp payment confirmation, and provide customer support. We do not sell your personal data to third parties.</p>
+      <p>Shipping is calculated on WhatsApp based on your location and parcel weight.</p>
+      <p>Payment details are shared privately inside WhatsApp only after we confirm stock availability and shipping charges.</p>
+      <p>Ready-to-ship pieces are packed carefully to protect delicate silk threads, beads, and floral details.</p>
     `
   },
   returns: {
-    title: "Return, Refund and Cancellation Policy",
+    title: "Handmade Return & Damage Policy",
     html: `
-      <p>Because silk thread jewellery and floral accessories are handcrafted—often made to order—please review our policy carefully before ordering.</p>
-      <h3>Cancellations</h3>
-      <p>Order cancellation requests are accepted only before dispatch. Contact us on WhatsApp as soon as possible with your order ID.</p>
-      <h3>Returns &amp; Refunds</h3>
+      <p>Because silk thread jewellery and floral accessories are handcrafted, minor variations in colour or finish can occur.</p>
       <ul>
-        <li>Eligible only for items received damaged, defective, or incorrect.</li>
-        <li>Share an unboxing video and clear photos within 24 hours of delivery.</li>
-        <li>Custom or personalized orders are non-returnable unless damaged in transit.</li>
-      </ul>
-    `
-  },
-  shipping: {
-    title: "Shipping and Delivery Policy",
-    html: `
-      <p>Orders are packed carefully to protect delicate threads, beads, and floral details during transit.</p>
-      <h3>Processing &amp; Dispatch</h3>
-      <p>Ready-to-ship items are typically dispatched within 1–3 business days; custom or bulk bridal orders may take longer as confirmed by the seller.</p>
-      <h3>Delivery Charges &amp; Timelines</h3>
-      <p>Shipping charges are ₹70 within Tamil Nadu and ₹100 outside Tamil Nadu (*shipping charges varies above 500 g). Estimated delivery timelines depend on location and courier availability and are confirmed at order confirmation.</p>
-    `
-  },
-  terms: {
-    title: "Terms and Conditions",
-    html: `
-      <p>By browsing or placing an order request on Tanisha Silk Thread Jewellery, you agree to these terms.</p>
-      <ul>
-        <li>Product availability and stock are subject to real-time confirmation.</li>
-        <li>Minor variations in colour, finish, or thread shade can occur due to lighting, screens, and handmade craftsmanship.</li>
-        <li>Orders are confirmed once availability and payment details are verified.</li>
-      </ul>
-    `
-  },
-  grievance: {
-    title: "Contact and Grievance Redressal",
-    html: `
-      <p>For order updates, payment screenshot sharing, or complaints, reach out to our support and grievance team:</p>
-      <ul>
-        <li><strong>Shop:</strong> Tanisha Silk Thread Jewellery</li>
-        <li><strong>WhatsApp Support:</strong> <a href="https://wa.me/${SHOP_WHATSAPP}" target="_blank" rel="noopener">+91 90808 81602</a></li>
-        <li><strong>Response Window:</strong> We aim to acknowledge grievances within 48 business hours.</li>
-      </ul>
-    `
-  },
-  business: {
-    title: "Business Information",
-    html: `
-      <ul>
-        <li><strong>Business Name:</strong> Tanisha Silk Thread Jewellery</li>
-        <li><strong>Category:</strong> Handcrafted Silk Thread Jewellery &amp; Accessories</li>
-        <li><strong>Location:</strong> Chennai, Tamil Nadu, India</li>
-        <li><strong>UPI Payee Name:</strong> ${SHOP_PAYEE_NAME}</li>
+        <li>Returns or replacements are considered only for items received damaged, defective, or incorrect.</li>
+        <li>Please share an unboxing video and clear photos on WhatsApp within 24 hours of delivery.</li>
+        <li>Custom or made-to-order pieces are non-returnable unless damaged in transit.</li>
       </ul>
     `
   }
@@ -150,11 +98,13 @@ function openPolicyModal(policyKey) {
   openModal("policyModal");
 }
 
-function updateWhatsAppLink() {
-  const link = $("#whatsappLink");
-  if (link) {
-    link.href = `https://wa.me/${SHOP_WHATSAPP}`;
-  }
+function updateContactLinks() {
+  const heroLink = $("#whatsappLink");
+  const footerLink = $("#footerWhatsapp");
+  const emailLink = $("#footerEmail");
+  if (heroLink) heroLink.href = `https://wa.me/${SHOP_WHATSAPP}`;
+  if (footerLink) footerLink.href = `https://wa.me/${SHOP_WHATSAPP}`;
+  if (emailLink) emailLink.href = `mailto:${SHOP_EMAIL}`;
 }
 
 function formatDate(value) {
@@ -215,7 +165,7 @@ function setupBasicPage() {
   if ($("#year")) {
     $("#year").textContent = new Date().getFullYear();
   }
-  updateWhatsAppLink();
+  updateContactLinks();
 
   document.querySelectorAll("[data-policy]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -232,17 +182,7 @@ function setupBasicPage() {
     openModal("cartOverlay");
   });
 
-  $("#checkoutOpen")?.addEventListener("click", () => {
-    if (!cart.length) {
-      alert("Your shopping bag is empty.");
-      return;
-    }
-    updateCheckoutTotals();
-    const upiBox = $("#upiPaymentBox");
-    if (upiBox) upiBox.hidden = true;
-    message($("#checkoutMessage"), "");
-    openModal("checkoutModal");
-  });
+  $("#sendOrderWhatsapp")?.addEventListener("click", sendOrderListOnWhatsApp);
 
   // Mobile menu
   $("#menuToggle")?.addEventListener("click", () => {
@@ -261,7 +201,7 @@ function setupBasicPage() {
     });
   });
 
-  ["cartOverlay", "checkoutModal", "sellerModal", "policyModal"].forEach((id) => {
+  ["cartOverlay", "sellerModal", "policyModal"].forEach((id) => {
     document.getElementById(id)?.addEventListener("click", (event) => {
       if (event.target.id === id) closeModal(id);
     });
@@ -272,9 +212,7 @@ function setupBasicPage() {
   $("#categoryFilter")?.addEventListener("change", renderProducts);
   $("#sortFilter")?.addEventListener("change", renderProducts);
 
-  // Forms
-  $("#checkoutForm")?.addEventListener("submit", placeOrder);
-  $("#shippingState")?.addEventListener("change", updateCheckoutTotals);
+  // Seller forms
   $("#sellerLoginForm")?.addEventListener("submit", sellerLogin);
   $("#forgotPassword")?.addEventListener("click", resetPassword);
   $("#sellerLogout")?.addEventListener("click", sellerLogout);
@@ -483,7 +421,7 @@ function renderProducts() {
 }
 
 // ==========================================
-// SHOPPING CART
+// SHOPPING CART & WHATSAPP ORDER LIST
 // ==========================================
 function addToCart(id) {
   const product = products.find((item) => item.id === id);
@@ -512,20 +450,6 @@ function cartTotal() {
     const product = products.find((p) => p.id === item.id);
     return total + (product ? Number(product.price) * item.quantity : 0);
   }, 0);
-}
-
-function getShippingCost(stateValue = $("#shippingState")?.value || "TN") {
-  return stateValue === "TN" ? SHIPPING_TN : SHIPPING_OTHER;
-}
-
-function updateCheckoutTotals() {
-  const subtotal = cartTotal();
-  const shipping = cart.length ? getShippingCost() : 0;
-  const grandTotal = subtotal + shipping;
-
-  if ($("#checkoutSubtotal")) $("#checkoutSubtotal").textContent = money(subtotal);
-  if ($("#checkoutShipping")) $("#checkoutShipping").textContent = money(shipping);
-  if ($("#checkoutTotal")) $("#checkoutTotal").textContent = money(grandTotal);
 }
 
 function renderCart() {
@@ -576,124 +500,33 @@ function renderCart() {
   const total = money(cartTotal());
   if ($("#cartTotal")) $("#cartTotal").textContent = total;
   if ($("#cartCount")) $("#cartCount").textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
-  updateCheckoutTotals();
 }
 
-// ==========================================
-// CUSTOMER CHECKOUT
-// ==========================================
-async function placeOrder(event) {
-  event.preventDefault();
-  if (!supabaseConfigured) {
-    message($("#checkoutMessage"), "The shop database is not connected.", true);
-    return;
-  }
+function sendOrderListOnWhatsApp() {
   if (!cart.length) {
-    message($("#checkoutMessage"), "Your shopping bag is empty.", true);
+    alert("Your shopping bag is empty.");
     return;
   }
 
-  const form = event.currentTarget;
-  const button = form.querySelector('button[type="submit"]');
-  const formData = new FormData(form);
-  const customerName = String(formData.get("name") || "").trim();
-  const phone = String(formData.get("phone") || "").trim();
-  const state = String(formData.get("state") || "TN");
-  const address = String(formData.get("address") || "").trim();
+  const lines = cart
+    .map((item, index) => {
+      const product = products.find((p) => p.id === item.id);
+      if (!product) return null;
+      const lineTotal = Number(product.price) * item.quantity;
+      return `${index + 1}. ${product.name} × ${item.quantity} (${money(lineTotal)})`;
+    })
+    .filter(Boolean);
 
-  if (!customerName || !phone || !address) {
-    message($("#checkoutMessage"), "Please complete all delivery details.", true);
-    return;
-  }
+  const text = [
+    `Hi ${SHOP_PAYEE_NAME}, I would like to check availability for these items:`,
+    ...lines,
+    `Items subtotal: ${money(cartTotal())}`,
+    "Shipping: To be calculated based on my location.",
+    "My delivery address / location: "
+  ].join("\n");
 
-  const isTamilNadu = state === "TN";
-  const shippingCost = getShippingCost(state);
-  const shippingLabel = isTamilNadu
-    ? `Tamil Nadu (Shipping: ₹${SHIPPING_TN})`
-    : `Outside Tamil Nadu (Shipping: ₹${SHIPPING_OTHER})`;
-  const addressWithShipping = `${address}\n[${shippingLabel}]`;
-
-  button.disabled = true;
-  button.textContent = "Placing order...";
-
-  try {
-    const items = cart.map((item) => ({ product_id: item.id, quantity: item.quantity }));
-    const productSubtotal = cartTotal();
-    const finalAmount = (productSubtotal + shippingCost).toFixed(2);
-
-    const { data, error } = await supabase.rpc("place_order", {
-      p_customer_name: customerName,
-      p_phone: phone,
-      p_address: addressWithShipping,
-      p_items: items
-    });
-    if (error) throw error;
-
-    const orderId = typeof data === "string" ? data : data?.id || data?.order_id || "";
-    cart = [];
-    renderCart();
-    form.reset();
-    if ($("#shippingState")) $("#shippingState").value = state;
-    await loadProducts();
-    if ($("#sellerDashboard") && !$("#sellerDashboard").hidden) {
-      await loadSellerProducts();
-    }
-
-    message(
-      $("#checkoutMessage"),
-      `Your order was submitted successfully! ${orderId ? `Order reference: ${orderId}` : ""}`
-    );
-
-    const note = `Order ${orderId || "Tanisha"}`;
-    const upiURL =
-      `upi://pay?pa=${encodeURIComponent(SHOP_UPI_ID)}` +
-      `&pn=${encodeURIComponent(SHOP_PAYEE_NAME)}` +
-      `&am=${finalAmount}&cu=INR&tn=${encodeURIComponent(note)}`;
-
-    const upiBox = $("#upiPaymentBox");
-    const upiButton = $("#upiPayButton");
-    if (upiBox && upiButton) {
-      if ($("#displayUpiId")) $("#displayUpiId").textContent = SHOP_UPI_ID;
-      if ($("#displayUpiSubtotal")) $("#displayUpiSubtotal").textContent = money(productSubtotal);
-      if ($("#displayUpiShipping")) $("#displayUpiShipping").textContent = money(shippingCost);
-      if ($("#displayUpiAmount")) $("#displayUpiAmount").textContent = money(finalAmount);
-      upiButton.href = upiURL;
-      upiBox.hidden = false;
-    }
-
-    const copyBtn = $("#copyUpiButton");
-    if (copyBtn) {
-      copyBtn.textContent = "Copy UPI ID";
-      copyBtn.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(SHOP_UPI_ID);
-          copyBtn.textContent = "UPI ID copied!";
-        } catch {
-          copyBtn.textContent = SHOP_UPI_ID;
-        }
-      };
-    }
-
-    const waProof = $("#upiWhatsappProof");
-    if (waProof) {
-      const proofText = encodeURIComponent(
-        `Hi ${SHOP_PAYEE_NAME}, I placed Order ${orderId || ""}.\n` +
-        `Products: ₹${productSubtotal.toFixed(2)}\n` +
-        `Shipping (${isTamilNadu ? "Tamil Nadu" : "Outside Tamil Nadu"}): ₹${shippingCost}\n` +
-        `Total Paid: ₹${finalAmount}\n` +
-        `Sharing my UPI payment screenshot.`
-      );
-      waProof.href = `https://wa.me/${SHOP_WHATSAPP}?text=${proofText}`;
-    }
-
-    window.dispatchEvent(new CustomEvent("tanisha-order-placed", { detail: { orderId } }));
-  } catch (error) {
-    console.error("Order placement error:", error);
-    message($("#checkoutMessage"), error.message || "Unable to place your order. Please try again.", true);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Place order";
-  }
+  const url = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(text)}`;
+  window.open(url, "_blank", "noopener");
 }
 
 // ==========================================
@@ -1174,11 +1007,6 @@ window.addEventListener("load", async () => {
       }
       if (event === "SIGNED_IN" && session?.user?.id === SELLER_USER_ID) {
         enableSellerRealtimeOrders().catch(console.error);
-      }
-    });
-    window.addEventListener("tanisha-order-placed", () => {
-      if ($("#sellerDashboard") && !$("#sellerDashboard").hidden) {
-        loadSellerOrders();
       }
     });
   } else {
