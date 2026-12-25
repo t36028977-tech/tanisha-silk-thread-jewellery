@@ -178,6 +178,7 @@ function setupBasicPage() {
 
   // Shopping cart
   $("#cartOpen")?.addEventListener("click", () => {
+    message($("#cartEnquiryMessage"), "");
     renderCart();
     openModal("cartOverlay");
   });
@@ -281,7 +282,7 @@ function setupBasicPage() {
       if (item) {
         if (action === "increase") {
           if (item.quantity >= maxStock) {
-            alert(`Only ${maxStock} left in stock.`);
+            message($("#cartEnquiryMessage"), `Only ${maxStock} left in stock.`, true);
             return;
           }
           item.quantity++;
@@ -293,6 +294,7 @@ function setupBasicPage() {
         }
       }
     }
+    message($("#cartEnquiryMessage"), "");
     renderCart();
   });
 
@@ -503,8 +505,18 @@ function renderCart() {
 }
 
 function sendOrderListOnWhatsApp() {
+  const statusEl = $("#cartEnquiryMessage");
   if (!cart.length) {
-    alert("Your shopping bag is empty.");
+    message(statusEl, "Your shopping bag is empty.", true);
+    return;
+  }
+
+  const customerName = ($("#enquiryName")?.value || "").trim();
+  const customerPhone = ($("#enquiryPhone")?.value || "").trim();
+  const customerAddress = ($("#enquiryAddress")?.value || "").trim();
+
+  if (!customerName || !customerPhone || !customerAddress) {
+    message(statusEl, "Please enter your name, phone number, and delivery address.", true);
     return;
   }
 
@@ -518,13 +530,16 @@ function sendOrderListOnWhatsApp() {
     .filter(Boolean);
 
   const text = [
-    `Hi ${SHOP_PAYEE_NAME}, I would like to check availability for these items:`,
+    `Hi ${SHOP_PAYEE_NAME}, I would like to enquire about ordering these items:`,
     ...lines,
     `Items subtotal: ${money(cartTotal())}`,
-    "Shipping: To be calculated based on my location.",
-    "My delivery address / location: "
+    "Shipping: To be calculated on WhatsApp based on my location.",
+    `Name: ${customerName}`,
+    `Phone: ${customerPhone}`,
+    `Delivery address: ${customerAddress}`
   ].join("\n");
 
+  message(statusEl, "Opening WhatsApp with your order details...");
   const url = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(text)}`;
   window.open(url, "_blank", "noopener");
 }
