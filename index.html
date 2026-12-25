@@ -183,15 +183,25 @@
       </button>
     </div>
 
-    <div class="footer-policies" aria-label="Customer Policies">
-      <h3>Customer Policies</h3>
+    <div class="footer-policies" aria-label="Store Info">
+      <h3>Store Info</h3>
       <ul>
-        <li><button type="button" class="policy-link" data-policy="privacy">Privacy Policy</button></li>
-        <li><button type="button" class="policy-link" data-policy="returns">Return, Refund and Cancellation Policy</button></li>
-        <li><button type="button" class="policy-link" data-policy="shipping">Shipping and Delivery Policy</button></li>
-        <li><button type="button" class="policy-link" data-policy="terms">Terms and Conditions</button></li>
-        <li><button type="button" class="policy-link" data-policy="grievance">Contact and Grievance Redressal</button></li>
-        <li><button type="button" class="policy-link" data-policy="business">Business Information</button></li>
+        <li>
+          <a id="footerWhatsapp" class="policy-link" href="https://wa.me/" target="_blank" rel="noopener">
+            Contact: WhatsApp (+91 90808 81602)
+          </a>
+        </li>
+        <li>
+          <a id="footerEmail" class="policy-link" href="mailto:tarunsabari4797@gmail.com">
+            Email: tarunsabari4797@gmail.com
+          </a>
+        </li>
+        <li>
+          <button type="button" class="policy-link" data-policy="shipping">Shipping Info</button>
+        </li>
+        <li>
+          <button type="button" class="policy-link" data-policy="returns">Handmade Return &amp; Damage Policy</button>
+        </li>
       </ul>
     </div>
   </footer>
@@ -200,7 +210,7 @@
   <div class="modal-overlay" id="policyModal" hidden>
     <section class="modal policy-modal" role="dialog" aria-modal="true" aria-labelledby="policyModalTitle">
       <button class="icon-button modal-close" data-close="policyModal" aria-label="Close policy">×</button>
-      <p class="eyebrow">CUSTOMER POLICIES</p>
+      <p class="eyebrow">STORE INFO</p>
       <h2 id="policyModalTitle">Policy</h2>
       <div id="policyModalBody" class="policy-body"></div>
     </section>
@@ -225,108 +235,13 @@
           <strong id="cartTotal">₹0</strong>
         </div>
         <p class="tiny-note">
-          Shipping charges (₹70 within Tamil Nadu, ₹100 outside Tamil Nadu) are added at checkout. *shipping charges varies above 500 g
+          Shipping calculated on WhatsApp based on your location. Payment details are shared privately after confirming stock and shipping.
         </p>
-        <button id="checkoutOpen" class="primary-button full-button" type="button">
-          Continue to checkout
+        <button id="sendOrderWhatsapp" class="primary-button full-button" type="button">
+          Send Order List on WhatsApp <span>↗</span>
         </button>
       </div>
     </aside>
-  </div>
-
-  <!-- CHECKOUT -->
-  <div class="modal-overlay" id="checkoutModal" hidden>
-    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
-      <button class="icon-button modal-close" data-close="checkoutModal" aria-label="Close">×</button>
-
-      <p class="eyebrow">ALMOST YOURS</p>
-      <h2 id="checkoutTitle">Delivery details</h2>
-      <p class="muted small">
-        Enter your details so the seller can confirm your order.
-      </p>
-
-      <form id="checkoutForm" class="form-stack">
-        <label>
-          Full name
-          <input name="name" required minlength="2" maxlength="100" autocomplete="name">
-        </label>
-
-        <label>
-          Mobile number
-          <input name="phone" required minlength="7" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="e.g. 9876543210">
-        </label>
-
-        <label>
-          Delivery state (for shipping)
-          <select name="state" id="shippingState" required>
-            <option value="TN" selected>Tamil Nadu (₹70 shipping)</option>
-            <option value="OTHER">Outside Tamil Nadu (₹100 shipping)</option>
-          </select>
-          <span class="field-hint">*shipping charges varies above 500 g</span>
-        </label>
-
-        <label>
-          Delivery address
-          <textarea name="address" required minlength="5" maxlength="500" rows="3" autocomplete="street-address"></textarea>
-        </label>
-
-        <div class="total-row">
-          <span>Products subtotal</span>
-          <strong id="checkoutSubtotal">₹0</strong>
-        </div>
-
-        <div class="total-row">
-          <span>Shipping charge</span>
-          <strong id="checkoutShipping">₹70</strong>
-        </div>
-
-        <div class="total-row">
-          <span>Order total</span>
-          <strong id="checkoutTotal">₹70</strong>
-        </div>
-
-        <button class="primary-button full-button" type="submit">
-          Place order
-        </button>
-
-        <p class="tiny-note">
-          This is an order request. The seller will contact you to confirm
-          availability, delivery and payment.
-        </p>
-      </form>
-
-      <div id="checkoutMessage" class="form-message" aria-live="polite"></div>
-
-      <div id="upiPaymentBox" class="upi-payment-box" hidden>
-        <p class="eyebrow">COMPLETE YOUR PAYMENT</p>
-        <p class="small">
-          Tap below to pay via GPay, PhonePe, or Paytm, or copy the UPI details:
-        </p>
-
-        <p class="small">
-          <strong>GPay Number / UPI ID:</strong> <span id="displayUpiId"></span><br>
-          <strong>Products Subtotal:</strong> <span id="displayUpiSubtotal"></span><br>
-          <strong>Shipping Charge:</strong> <span id="displayUpiShipping"></span><br>
-          <strong>Total Amount (incl. shipping):</strong> <span id="displayUpiAmount"></span>
-        </p>
-
-        <a id="upiPayButton" class="primary-button full-button" href="#">
-          Pay now with UPI / GPay <span>↗</span>
-        </a>
-
-        <button id="copyUpiButton" class="outline-button full-button" type="button">
-          Copy UPI ID
-        </button>
-
-        <a id="upiWhatsappProof" class="outline-button full-button" href="#" target="_blank" rel="noopener">
-          Send screenshot on WhatsApp
-        </a>
-
-        <p class="tiny-note">
-          If no UPI app opens on this device, copy the UPI ID above and pay from another phone, then share the screenshot on WhatsApp.
-        </p>
-      </div>
-    </section>
   </div>
 
   <!-- SELLER LOGIN AND DASHBOARD -->
