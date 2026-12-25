@@ -335,7 +335,7 @@
           <strong id="cartTotal">₹0</strong>
         </div>
         <p class="tiny-note">
-          Delivery charges, if applicable, will be confirmed by the seller.
+          Shipping charges (₹70 within Tamil Nadu, ₹100 outside Tamil Nadu) are added at checkout.
         </p>
         <button id="checkoutOpen" class="primary-button full-button" type="button">
           Continue to checkout
@@ -367,13 +367,31 @@
         </label>
 
         <label>
+          Delivery state (for shipping)
+          <select name="state" id="shippingState" required>
+            <option value="TN" selected>Tamil Nadu (₹70 shipping)</option>
+            <option value="OTHER">Outside Tamil Nadu (₹100 shipping)</option>
+          </select>
+        </label>
+
+        <label>
           Delivery address
           <textarea name="address" required minlength="5" maxlength="500" rows="3" autocomplete="street-address"></textarea>
         </label>
 
         <div class="total-row">
+          <span>Products subtotal</span>
+          <strong id="checkoutSubtotal">₹0</strong>
+        </div>
+
+        <div class="total-row">
+          <span>Shipping charge</span>
+          <strong id="checkoutShipping">₹70</strong>
+        </div>
+
+        <div class="total-row">
           <span>Order total</span>
-          <strong id="checkoutTotal">₹0</strong>
+          <strong id="checkoutTotal">₹70</strong>
         </div>
 
         <button class="primary-button full-button" type="submit">
@@ -396,7 +414,9 @@
 
         <p class="small">
           <strong>GPay Number / UPI ID:</strong> <span id="displayUpiId"></span><br>
-          <strong>Amount:</strong> <span id="displayUpiAmount"></span>
+          <strong>Products Subtotal:</strong> <span id="displayUpiSubtotal"></span><br>
+          <strong>Shipping Charge:</strong> <span id="displayUpiShipping"></span><br>
+          <strong>Total Amount (incl. shipping):</strong> <span id="displayUpiAmount"></span>
         </p>
 
         <a id="upiPayButton" class="primary-button full-button" href="#">
