@@ -621,6 +621,58 @@ a { color: inherit; text-decoration: none; }
 .form-message:empty { display: none; }
 .plain-link { padding: 12px 0 0; text-decoration: underline; }
 
+/* MULTI-CATEGORY PICKER */
+.category-picker {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 0;
+}
+.category-picker legend {
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--wine-dark);
+}
+.category-checkbox-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-height: 170px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.category-chip {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 5px !important;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 10px !important;
+  cursor: pointer;
+  user-select: none;
+}
+.category-chip input[type="checkbox"] {
+  width: auto !important;
+  margin: 0;
+  accent-color: var(--wine);
+}
+.category-chip:has(input:checked) {
+  background: var(--rose);
+  border-color: var(--wine);
+  color: var(--wine-dark);
+  font-weight: 600;
+}
+#selectedCategoriesSummary {
+  display: block;
+  margin-top: 8px;
+}
+
 /* EXISTING PHOTO EDITOR (SELLER EDIT MODE) */
 .existing-images-box {
   border: 1px solid var(--line);
