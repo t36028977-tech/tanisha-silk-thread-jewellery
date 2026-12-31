@@ -15,6 +15,10 @@ const SHOP_PAYEE_NAME = "Tanisha Silk Thread Jewellery";
 const VAPID_PUBLIC_KEY =
   "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1Rcclli2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
 
+// New Year 2027 one-time celebration window (ends Jan 2, 2027 00:00:00 local time)
+const NEW_YEAR_END_MS = new Date(2027, 0, 2, 0, 0, 0).getTime();
+const NEW_YEAR_SEEN_KEY = "tanisha_ny2027_seen_v1";
+
 const POLICIES = {
   shipping: {
     title: "Shipping Info",
@@ -45,6 +49,194 @@ let sellerOrderChannel = null;
 // Track existing image paths while editing a product
 let editingOriginalPaths = [];
 let editingKeptPaths = [];
+
+// ========================================
+// ONE-TIME NEW YEAR 2027 CELEBRATION
+// ========================================
+function triggerNewYearCelebrationOnce() {
+  if (Date.now() >= NEW_YEAR_END_MS) return;
+
+  try {
+    if (localStorage.getItem(NEW_YEAR_SEEN_KEY) === "1") return;
+    localStorage.setItem(NEW_YEAR_SEEN_KEY, "1");
+  } catch {
+    // Ignore storage errors in restricted privacy modes
+  }
+
+  const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if (prefersReducedMotion) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "ny2027Celebration";
+  wrapper.setAttribute("aria-hidden", "true");
+  wrapper.style.cssText = [
+    "position:fixed",
+    "inset:0",
+    "z-index:60",
+    "pointer-events:none",
+    "overflow:hidden",
+    "transition:opacity 0.9s ease"
+  ].join(";");
+
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText = "width:100%;height:100%;display:block;";
+  wrapper.appendChild(canvas);
+
+  const badge = document.createElement("div");
+  badge.innerHTML = `<span style="letter-spacing:.2em;font-size:10px;text-transform:uppercase;color:#e7c99a;display:block;">Tanisha Silk Thread Jewellery</span><strong style="font-family:'Playfair Display',serif;font-size:clamp(22px,4vw,34px);font-weight:600;color:#fff;">Happy New Year 2027</strong>`;
+  badge.style.cssText = [
+    "position:absolute",
+    "left:50%",
+    "top:16%",
+    "transform:translate(-50%,-50%) scale(0.92)",
+    "text-align:center",
+    "padding:14px 26px",
+    "border-radius:999px",
+    "background:rgba(52,38,45,0.84)",
+    "border:1px solid rgba(231,201,154,0.65)",
+    "box-shadow:0 16px 40px rgba(20,13,18,0.32)",
+    "backdrop-filter:blur(6px)",
+    "opacity:0",
+    "transition:opacity 0.6s ease,transform 0.6s ease"
+  ].join(";");
+  wrapper.appendChild(badge);
+
+  document.body.appendChild(wrapper);
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  window.addEventListener("resize", resize, { passive: true });
+
+  const palette = ["#e7c99a", "#f4a8b8", "#ffd875", "#c89bff", "#ffffff", "#ff7b9c"];
+  const sparks = [];
+  const ribbons = Array.from({ length: 34 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: -20 - Math.random() * window.innerHeight * 0.5,
+    w: 5 + Math.random() * 6,
+    h: 9 + Math.random() * 8,
+    vy: 1.4 + Math.random() * 2.2,
+    vx: -0.9 + Math.random() * 1.8,
+    rot: Math.random() * Math.PI * 2,
+    vRot: -0.08 + Math.random() * 0.16,
+    color: palette[Math.floor(Math.random() * palette.length)],
+    alpha: 0.9
+  }));
+
+  const launchBurst = (cx, cy, count = 42) => {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+      const speed = 1.8 + Math.random() * 4.8;
+      sparks.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.6,
+        gravity: 0.075,
+        drag: 0.982,
+        life: 1,
+        decay: 0.013 + Math.random() * 0.012,
+        radius: 1.8 + Math.random() * 2.4,
+        color: palette[Math.floor(Math.random() * palette.length)]
+      });
+    }
+  };
+
+  requestAnimationFrame(() => {
+    badge.style.opacity = "1";
+    badge.style.transform = "translate(-50%,-50%) scale(1)";
+  });
+
+  const w = () => window.innerWidth;
+  const h = () => window.innerHeight;
+  launchBurst(w() * 0.25, h() * 0.32, 40);
+  launchBurst(w() * 0.75, h() * 0.28, 40);
+
+  const burstTimers = [
+    setTimeout(() => launchBurst(w() * 0.5, h() * 0.24, 54), 750),
+    setTimeout(() => launchBurst(w() * 0.32, h() * 0.45, 38), 1550),
+    setTimeout(() => launchBurst(w() * 0.68, h() * 0.42, 38), 2250),
+    setTimeout(() => launchBurst(w() * 0.5, h() * 0.35, 48), 3100)
+  ];
+
+  const startMs = performance.now();
+  const durationMs = 6200;
+  let rafId = 0;
+  let cleanedUp = false;
+
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    cancelAnimationFrame(rafId);
+    burstTimers.forEach(clearTimeout);
+    window.removeEventListener("resize", resize);
+    wrapper.remove();
+  };
+
+  const tick = (now) => {
+    const elapsed = now - startMs;
+    ctx.clearRect(0, 0, w(), h());
+
+    for (const r of ribbons) {
+      r.x += r.vx + Math.sin(elapsed * 0.004 + r.rot) * 0.45;
+      r.y += r.vy;
+      r.rot += r.vRot;
+      if (elapsed > durationMs - 1400) {
+        r.alpha = Math.max(0, r.alpha - 0.025);
+      }
+      ctx.save();
+      ctx.globalAlpha = r.alpha;
+      ctx.translate(r.x, r.y);
+      ctx.rotate(r.rot);
+      ctx.fillStyle = r.color;
+      ctx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
+      ctx.restore();
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vx *= s.drag;
+      s.vy = s.vy * s.drag + s.gravity;
+      s.life -= s.decay;
+      if (s.life <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.fillStyle = s.color;
+      ctx.shadowColor = s.color;
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (elapsed >= durationMs - 900) {
+      wrapper.style.opacity = "0";
+      badge.style.opacity = "0";
+    }
+
+    if (elapsed < durationMs) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      cleanup();
+    }
+  };
+
+  rafId = requestAnimationFrame(tick);
+  setTimeout(cleanup, durationMs + 1100);
+}
 
 // ========================================
 // COMMON HELPERS
@@ -903,7 +1095,6 @@ async function saveProduct(event) {
     const isImageFile = (file) => {
       if (file.type && file.type.startsWith("image/")) return true;
       if (/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(file.name || "")) return true;
-      // Fallback for Android content pickers that omit both MIME type and extension
       return !file.type && !/\.[a-z0-9]{2,5}$/i.test(file.name || "");
     };
     if (files.some((file) => !isImageFile(file))) {
@@ -948,7 +1139,6 @@ async function saveProduct(event) {
       ? await supabase.from("products").update(productData).eq("id", id)
       : await supabase.from("products").insert(productData);
 
-    // Fallback if your Supabase products table only has a `category` text column
     if (result.error && /categories/i.test(result.error.message || "")) {
       const { categories, ...fallbackData } = productData;
       result = id
@@ -1240,6 +1430,7 @@ window.addEventListener("load", async () => {
   }
 
   setupBasicPage();
+  triggerNewYearCelebrationOnce();
 
   if (supabaseConfigured) {
     loadProducts();
