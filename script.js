@@ -15,6 +15,17 @@ const SHOP_PAYEE_NAME = "Tanisha Silk Thread Jewellery";
 const VAPID_PUBLIC_KEY =
   "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1Rcclli2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
 
+const DEFAULT_CATEGORY_OPTIONS = [
+  "Silk Thread Bangles",
+  "Jhumkas",
+  "Bracelets",
+  "Fabric Invisible Chains",
+  "Jasmine & Mullai Flowers",
+  "Kundan Stone Jewellery",
+  "Bridal Sets",
+  "Combos"
+];
+
 // New Year 2027 celebration window (ends Jan 2, 2027 00:00:00 local time)
 const NEW_YEAR_END_MS = new Date(2027, 0, 2, 0, 0, 0).getTime();
 const NEW_YEAR_SESSION_KEY = "tanisha_ny2027_session_played_v3";
@@ -45,6 +56,7 @@ let viewerIndex = 0;
 let preloadedViewerCache = new Map();
 let sellerOrdersCache = [];
 let sellerOrderChannel = null;
+let selectedFormCategories = new Set();
 
 // Track existing image paths while editing a product
 let editingOriginalPaths = [];
@@ -120,7 +132,6 @@ function mountNewYearTopBanner() {
   // Place above everything else (above .announcement and .site-header)
   document.body.insertBefore(banner, document.body.firstChild);
 
-  // Live continuous fireworks/crackers inside the top banner
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
@@ -487,11 +498,16 @@ function closeModal(id) {
 function openPolicyModal(policyKey) {
   const policy = POLICIES[policyKey];
   if (!policy) return;
+  const modal = document.getElementById("policyModal");
   const title = $("#policyModalTitle");
   const body = $("#policyModalBody");
   if (title) title.textContent = policy.title;
   if (body) body.innerHTML = policy.html;
-  openModal("policyModal");
+  if (modal) {
+    modal.style.zIndex = "1200";
+    document.body.appendChild(modal);
+    modal.hidden = false;
+  }
 }
 
 function mountCartPolicyLinks() {
@@ -546,27 +562,105 @@ function formatDate(value) {
 }
 
 // ========================================
-// MULTI-CATEGORY PICKER HELPERS
+// MULTI-CATEGORY DROPDOWN SELECTOR
 // ========================================
-function getSelectedFormCategories() {
-  return Array.from(
-    document.querySelectorAll('#productForm input[name="categories"]:checked')
+function getCategoryOptionsList(extraCategories = []) {
+  const existingCheckboxes = Array.from(
+    document.querySelectorAll('#productForm input[name="categories"]')
   ).map((el) => el.value);
+
+  const storeCategories = products.flatMap((p) => parseCategories(p));
+  const sellerCategories = (window._sellerProducts || []).flatMap((p) => parseCategories(p));
+
+  return [
+    ...new Set([
+      ...DEFAULT_CATEGORY_OPTIONS,
+      ...existingCheckboxes,
+      ...storeCategories,
+      ...sellerCategories,
+      ...extraCategories
+    ].map((c) => String(c || "").trim()).filter(Boolean))
+  ];
 }
 
-function setSelectedFormCategories(values = []) {
-  const targetSet = new Set(values.map((v) => String(v).trim()));
-  document.querySelectorAll('#productForm input[name="categories"]').forEach((el) => {
-    el.checked = targetSet.has(el.value);
-  });
+function mountCategoryDropdownSelector(extraCategories = []) {
+  const form = $("#productForm");
+  if (!form) return;
+
+  const host = $("#categoryCheckboxList");
+  const container =
+    document.getElementById("categoryDropdownPicker") ||
+    (host ? host.parentElement : null);
+  if (!container) return;
+
+  const options = getCategoryOptionsList(extraCategories);
+  const currentSelected = new Set([
+    ...selectedFormCategories,
+    ...Array.from(form.querySelectorAll('input[name="categories"]:checked')).map((el) => el.value)
+  ]);
+  selectedFormCategories = currentSelected;
+
+  container.id = "categoryDropdownPicker";
+  container.style.position = "relative";
+  container.innerHTML = `
+    <button
+      type="button"
+      id="categoryDropdownToggle"
+      aria-expanded="false"
+      style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:#fff;border:1px solid #eadfe0;border-radius:8px;color:#292326;font-size:12px;cursor:pointer;text-align:left;"
+    >
+      <span id="categoryDropdownLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Choose category (1 or more)</span>
+      <span aria-hidden="true" style="color:#8d5267;font-size:11px;flex-shrink:0;">▾</span>
+    </button>
+    <div
+      id="categoryDropdownMenu"
+      hidden
+      style="position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:#fff;border:1px solid #eadfe0;border-radius:10px;box-shadow:0 14px 32px rgba(52,38,45,0.16);padding:8px;max-height:240px;overflow-y:auto;"
+    >
+      ${options
+        .map((cat) => {
+          const checked = selectedFormCategories.has(cat);
+          return `
+            <button
+              type="button"
+              data-cat-option="${escapeHTML(cat)}"
+              aria-pressed="${checked ? "true" : "false"}"
+              style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:0;border-radius:7px;background:${checked ? "#f3e7e9" : "transparent"};color:${checked ? "#65384b" : "#292326"};font-size:12px;font-weight:${checked ? "600" : "400"};cursor:pointer;text-align:left;"
+            >
+              <span>${escapeHTML(cat)}</span>
+              <span style="color:#8d5267;font-weight:700;">${checked ? "✓" : ""}</span>
+            </button>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
+
   updateSelectedCategoriesSummary();
 }
 
+function getSelectedFormCategories() {
+  return [...selectedFormCategories];
+}
+
+function setSelectedFormCategories(values = []) {
+  const cleanList = (Array.isArray(values) ? values : [values])
+    .map((v) => String(v || "").trim())
+    .filter(Boolean);
+  selectedFormCategories = new Set(cleanList);
+  mountCategoryDropdownSelector(cleanList);
+}
+
 function updateSelectedCategoriesSummary() {
+  const list = getSelectedFormCategories();
+  const label = $("#categoryDropdownLabel");
+  if (label) {
+    label.textContent = list.length ? list.join(", ") : "Choose category (1 or more)";
+  }
   const summary = $("#selectedCategoriesSummary");
-  if (!summary) return;
-  const selected = getSelectedFormCategories();
-  summary.textContent = selected.length ? `Selected: ${selected.join(", ")}` : "Selected: None";
+  if (summary) {
+    summary.textContent = list.length ? `Selected: ${list.join(", ")}` : "Selected: None";
+  }
 }
 
 // ========================================
@@ -619,12 +713,46 @@ function setupBasicPage() {
   }
   updateContactLinks();
   mountCartPolicyLinks();
+  mountCategoryDropdownSelector();
 
   // Delegated policy clicks so both footer buttons and Bag modal links work
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-policy]");
     if (button) {
       openPolicyModal(button.dataset.policy);
+      return;
+    }
+
+    const toggle = event.target.closest("#categoryDropdownToggle");
+    const menu = $("#categoryDropdownMenu");
+    if (toggle && menu) {
+      const willOpen = menu.hidden;
+      menu.hidden = !willOpen;
+      toggle.setAttribute("aria-expanded", String(willOpen));
+      return;
+    }
+
+    const catOption = event.target.closest("[data-cat-option]");
+    if (catOption) {
+      const cat = catOption.dataset.catOption;
+      if (selectedFormCategories.has(cat)) {
+        selectedFormCategories.delete(cat);
+      } else {
+        selectedFormCategories.add(cat);
+      }
+      mountCategoryDropdownSelector();
+      const reopenedMenu = $("#categoryDropdownMenu");
+      const reopenedToggle = $("#categoryDropdownToggle");
+      if (reopenedMenu && reopenedToggle) {
+        reopenedMenu.hidden = false;
+        reopenedToggle.setAttribute("aria-expanded", "true");
+      }
+      return;
+    }
+
+    if (menu && !menu.hidden && !event.target.closest("#categoryDropdownPicker")) {
+      menu.hidden = true;
+      $("#categoryDropdownToggle")?.setAttribute("aria-expanded", "false");
     }
   });
 
@@ -692,7 +820,6 @@ function setupBasicPage() {
   });
 
   // Seller product management
-  $("#categoryCheckboxList")?.addEventListener("change", updateSelectedCategoriesSummary);
   $("#productForm")?.addEventListener("submit", saveProduct);
   $("#cancelEdit")?.addEventListener("click", clearProductForm);
   $("#replaceAllImagesBtn")?.addEventListener("click", () => {
@@ -725,6 +852,12 @@ function setupBasicPage() {
   });
 
   document.addEventListener("keydown", (event) => {
+    const menu = $("#categoryDropdownMenu");
+    if (event.key === "Escape" && menu && !menu.hidden) {
+      menu.hidden = true;
+      $("#categoryDropdownToggle")?.setAttribute("aria-expanded", "false");
+      return;
+    }
     const viewer = $("#imageViewer");
     if (!viewer || viewer.hidden) return;
     if (event.key === "Escape") closeViewer();
@@ -822,6 +955,7 @@ async function loadProducts() {
   renderCategories();
   renderProducts();
   renderCart();
+  mountCategoryDropdownSelector();
 }
 
 function renderCategories() {
@@ -1129,6 +1263,7 @@ async function sellerLogout() {
 async function showSellerDashboard() {
   $("#sellerLoginPanel").hidden = true;
   $("#sellerDashboard").hidden = false;
+  mountCategoryDropdownSelector();
   switchTab("productsTab");
   await Promise.all([loadSellerProducts(), loadSellerOrders()]);
 }
@@ -1156,6 +1291,7 @@ async function loadSellerProducts() {
     if (error) throw error;
     window._sellerProducts = data || [];
     renderSellerProducts();
+    mountCategoryDropdownSelector();
   } catch (error) {
     console.error(error);
     if ($("#sellerProducts")) $("#sellerProducts").textContent = "Unable to load seller products.";
