@@ -898,7 +898,14 @@ async function saveProduct(event) {
     }
     if (files.length > 5) throw new Error("You can upload up to 5 images.");
     if (files.some((file) => file.size > 5 * 1024 * 1024)) throw new Error("Each image must be 5 MB or smaller.");
-    if (files.some((file) => !file.type.startsWith("image/"))) throw new Error("Please select image files only.");
+
+    const isImageFile = (file) => {
+      if (file.type && file.type.startsWith("image/")) return true;
+      return /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(file.name || "");
+    };
+    if (files.some((file) => !isImageFile(file))) {
+      throw new Error("Please select image files only.");
+    }
 
     const basePaths = id ? [...editingKeptPaths] : [];
     if (basePaths.length + files.length > 5) {
@@ -912,9 +919,12 @@ async function saveProduct(event) {
 
     const uploadedPaths = [];
     for (const file of files) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const safeName = (file.name || "photo.jpg").replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
-      const { error } = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, { upsert: false });
+      const contentType = file.type && file.type.startsWith("image/") ? file.type : "image/jpeg";
+      const { error } = await supabase.storage
+        .from(IMAGE_BUCKET)
+        .upload(path, file, { upsert: false, contentType });
       if (error) throw error;
       uploadedPaths.push(path);
     }
