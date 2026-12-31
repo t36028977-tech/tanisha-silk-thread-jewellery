@@ -1,74 +1,59 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#8d5267">
-  <meta name="description" content="Handcrafted silk thread jewellery by Tanisha Silk Thread Jewellery.">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tanisha Silk Thread Jewellery</title>
-
-  <!-- WEBSITE LOGO AND APP ICON -->
-  <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="description" content="Handcrafted with love · Made to make every moment special">
+  <meta name="theme-color" content="#8d5267">
   <link rel="manifest" href="./manifest.json">
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
 </head>
-
 <body>
-
   <div class="announcement">
     Handcrafted with love · Made to make every moment special
   </div>
 
   <header class="site-header">
     <a class="brand" href="#">
-      <span class="brand-mark">T</span>
+      <span class="brand-mark" aria-hidden="true">T</span>
       <span>
-        <strong>TANISHA</strong>
-        <small>SILK THREAD JEWELLERY</small>
+        <strong>TANISHA SILK THREAD JEWELLERY</strong>
+        <small>HANDCRAFTED IN INDIA</small>
       </span>
     </a>
 
-    <nav class="main-nav">
+    <nav class="main-nav" aria-label="Primary">
       <a href="#shop">Shop</a>
       <a href="#about">Our Story</a>
       <a href="#contact">Contact</a>
     </nav>
 
     <div class="header-actions">
-      <button class="text-button" id="sellerOpen" type="button">
-        Seller Login
-      </button>
-
+      <button class="text-button" id="sellerOpen" type="button">Seller Login</button>
       <button class="cart-button" id="cartOpen" type="button" aria-label="Open shopping cart">
         Bag <span id="cartCount">0</span>
       </button>
-
       <button class="menu-button" id="menuToggle" type="button" aria-label="Toggle menu">☰</button>
     </div>
   </header>
 
   <main>
-
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">THE ART OF HANDMADE BEAUTY</p>
         <h1>Tradition, woven<br>with <em>elegance.</em></h1>
         <p class="hero-description">
-          Discover thoughtfully handcrafted silk thread jewellery,
-          created to add a little more beauty to your special moments.
+          Discover thoughtfully handcrafted silk thread jewellery, created to add a little more beauty to your special moments.
         </p>
         <a class="primary-button" href="#shop">
           Explore the collection <span>→</span>
         </a>
         <div class="hero-note">
-          <span class="note-line"></span>
-          Handmade · Heartmade · Yours
+          <span class="note-line"></span> Handmade · Heartmade · Yours
         </div>
       </div>
 
@@ -84,7 +69,7 @@
       </div>
     </section>
 
-    <section class="trust-strip">
+    <section class="trust-strip" aria-label="Highlights">
       <div><span>✧</span> Made by hand</div>
       <div><span>♡</span> Made with care</div>
       <div><span>✦</span> Made for you</div>
@@ -101,15 +86,13 @@
 
       <div class="shop-tools">
         <div class="search-box">
-          <span>⌕</span>
+          <span aria-hidden="true">⌕</span>
           <input id="searchInput" type="search" placeholder="Search jewellery..." aria-label="Search jewellery">
         </div>
-
         <div class="filter-row">
           <select id="categoryFilter" aria-label="Filter by category">
             <option value="">All categories</option>
           </select>
-
           <select id="sortFilter" aria-label="Sort products">
             <option value="newest">Newest first</option>
             <option value="low">Price: low to high</option>
@@ -124,7 +107,6 @@
           <p>Loading the collection...</p>
         </div>
       </div>
-
       <p id="shopMessage" class="shop-message" aria-live="polite"></p>
     </section>
 
@@ -135,15 +117,11 @@
           <b>Made<br>with love</b>
         </div>
       </div>
-
       <div class="story-copy">
         <p class="eyebrow">A PERSONAL TOUCH</p>
         <h2>Every piece has<br>a little story.</h2>
         <p>
-          At Tanisha Silk Thread Jewellery, we celebrate the beauty
-          of handmade creations. Each design is prepared with care,
-          colour and attention to detail, bringing a graceful touch
-          to everyday wear and special occasions.
+          At Tanisha Silk Thread Jewellery, we celebrate the beauty of handmade creations. Each design is prepared with care, colour and attention to detail, bringing a graceful touch to everyday wear and special occasions.
         </p>
         <a href="#contact" class="underlined-link">
           Get in touch <span>→</span>
@@ -154,34 +132,24 @@
     <section class="contact-section section-wrap" id="contact">
       <p class="eyebrow">LET'S CONNECT</p>
       <h2>Need a little help?</h2>
-      <p>
-        For custom designs, product questions or order assistance,
-        send us a message.
-      </p>
+      <p>For custom designs, product questions or order assistance, send us a message.</p>
       <a id="whatsappLink" class="primary-button" href="https://wa.me/" target="_blank" rel="noopener">
         Chat with us on WhatsApp <span>↗</span>
       </a>
     </section>
-
   </main>
 
   <footer class="site-footer">
     <div class="footer-brand-block">
       <a class="brand footer-brand" href="#">
-        <span class="brand-mark">T</span>
-        <span>
-          <strong>TANISHA SILK THREAD<br>JEWELLERY</strong>
-        </span>
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <strong>TANISHA SILK THREAD<br>JEWELLERY</strong>
       </a>
-
       <p class="footer-copy">
         Handcrafted in India (Country of Origin: India)<br>
         Handcrafted with love. © <span id="year"></span>
       </p>
-
-      <button id="footerSeller" class="footer-login" type="button">
-        Seller access
-      </button>
+      <button id="footerSeller" class="footer-login" type="button">Seller access</button>
     </div>
 
     <div class="footer-policies" aria-label="Store Info">
@@ -207,25 +175,25 @@
     </div>
   </footer>
 
-  <!-- POLICY MODAL -->
-  <div class="modal-overlay" id="policyModal" hidden>
-    <section class="modal policy-modal" role="dialog" aria-modal="true" aria-labelledby="policyModalTitle">
-      <button class="icon-button modal-close" data-close="policyModal" aria-label="Close policy">×</button>
+  <!-- Store Info / Policy Modal -->
+  <div id="policyModal" class="modal-overlay" hidden>
+    <div class="modal policy-modal" role="dialog" aria-modal="true" aria-labelledby="policyModalTitle">
+      <button class="icon-button modal-close" type="button" data-close="policyModal" aria-label="Close">×</button>
       <p class="eyebrow">STORE INFO</p>
       <h2 id="policyModalTitle">Policy</h2>
       <div id="policyModalBody" class="policy-body"></div>
-    </section>
+    </div>
   </div>
 
-  <!-- SHOPPING CART -->
-  <div class="overlay" id="cartOverlay" hidden>
+  <!-- Shopping Bag Drawer -->
+  <div id="cartOverlay" class="overlay" hidden>
     <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
       <div class="drawer-head">
         <div>
           <p class="eyebrow">YOUR SELECTION</p>
           <h2 id="cartTitle">Shopping bag</h2>
         </div>
-        <button class="icon-button" data-close="cartOverlay" aria-label="Close cart">×</button>
+        <button class="icon-button" type="button" data-close="cartOverlay" aria-label="Close shopping bag">×</button>
       </div>
 
       <div id="cartItems" class="cart-items"></div>
@@ -250,6 +218,7 @@
           <span>Subtotal</span>
           <strong id="cartTotal">₹0</strong>
         </div>
+
         <p class="tiny-note">
           Shipping calculated on WhatsApp based on your location. Payment details are shared privately after confirming stock and shipping.
         </p>
@@ -264,38 +233,27 @@
     </aside>
   </div>
 
-  <!-- SELLER LOGIN AND DASHBOARD -->
-  <div class="modal-overlay" id="sellerModal" hidden>
+  <!-- Seller Login & Dashboard Modal -->
+  <div id="sellerModal" class="modal-overlay" hidden>
     <section class="modal seller-modal" role="dialog" aria-modal="true" aria-labelledby="sellerTitle">
-      <button class="icon-button modal-close" data-close="sellerModal" aria-label="Close">×</button>
+      <button class="icon-button modal-close" type="button" data-close="sellerModal" aria-label="Close">×</button>
 
       <div id="sellerLoginPanel">
         <p class="eyebrow">PRIVATE ACCESS</p>
         <h2 id="sellerTitle">Seller login</h2>
-        <p class="muted small">
-          This area is only for the authorised shop owner.
-        </p>
-
+        <p class="muted small">This area is only for the authorised shop owner.</p>
         <form id="sellerLoginForm" class="form-stack">
           <label>
             Email address
             <input name="email" type="email" required autocomplete="username">
           </label>
-
           <label>
             Password
             <input name="password" type="password" required autocomplete="current-password">
           </label>
-
-          <button class="primary-button full-button" type="submit">
-            Sign in securely
-          </button>
+          <button class="primary-button full-button" type="submit">Sign in securely</button>
         </form>
-
-        <button id="forgotPassword" class="plain-link" type="button">
-          Forgot password?
-        </button>
-
+        <button id="forgotPassword" class="plain-link" type="button">Forgot password?</button>
         <p id="loginMessage" class="form-message" aria-live="polite"></p>
       </div>
 
@@ -322,31 +280,25 @@
 
         <div id="productsTab" class="tab-panel">
           <h3 id="productFormTitle">Add a product</h3>
-
           <form id="productForm" class="form-stack compact-form">
             <input type="hidden" name="id">
-
             <label>
               Product name
               <input name="name" required maxlength="120">
             </label>
-
             <label>
               Description
               <textarea name="description" rows="2" maxlength="1000"></textarea>
             </label>
-
             <div class="form-three">
               <label>
                 Price (₹)
                 <input name="price" type="number" min="0" step="0.01" required>
               </label>
-
               <label>
                 Stock quantity
                 <input name="stock" type="number" min="0" step="1" value="1" required>
               </label>
-
               <label>
                 Category
                 <select name="category" required>
@@ -366,6 +318,7 @@
                   <option value="Silk Thread Bangles">Silk Thread Bangles</option>
                   <option value="Designer Bangles">Designer Bangles</option>
                   <option value="Bracelets">Bracelets</option>
+                  <option value="Bracelet Watch">Bracelet Watch</option>
                   <option value="Kada">Kada</option>
                   <option value="Anklets">Anklets</option>
                   <option value="Payal">Payal</option>
@@ -373,6 +326,9 @@
                   <option value="Maang Tikka">Maang Tikka</option>
                   <option value="Hair Accessories">Hair Accessories</option>
                   <option value="Hair Clips">Hair Clips</option>
+                  <option value="Centre Clip">Centre Clip</option>
+                  <option value="Tic-Tac Clip">Tic-Tac Clip</option>
+                  <option value="Head Band">Head Band</option>
                   <option value="Juda Accessories">Juda Accessories</option>
                   <option value="Rings">Rings</option>
                   <option value="Nose Pins">Nose Pins</option>
@@ -385,24 +341,30 @@
                   <option value="Others">Others</option>
                   <option value="Artificial Foam Jasmine Hair Accessories">Artificial Foam Jasmine Hair Accessories</option>
                   <option value="Artificial Foam Jasmine/Mullai Strings">Artificial Foam Jasmine/Mullai Strings</option>
+                  <option value="Artificial Foam Kanagambaram">Artificial Foam Kanagambaram</option>
                 </select>
               </label>
+            </div>
+
+            <div id="existingImagesBox" class="existing-images-box" hidden>
+              <div class="existing-images-head">
+                <span class="field-hint">Current photos (click × to remove, or upload new ones below)</span>
+                <button id="replaceAllImagesBtn" class="plain-link" type="button">Remove all photos</button>
+              </div>
+              <div id="existingImagesList" class="existing-images-grid"></div>
             </div>
 
             <label>
               Product photos
               <input name="images" type="file" accept="image/*" multiple>
               <span class="field-hint">
-                Choose up to 5 images, maximum 5 MB each.
-                Leave empty when editing to keep current photos.
+                Choose up to 5 images, maximum 5 MB each. When editing, you can remove old photos or upload new ones.
               </span>
             </label>
-
             <div class="form-actions">
               <button class="primary-button" type="submit">Save product</button>
               <button id="cancelEdit" class="outline-button" type="button">Clear</button>
             </div>
-
             <p id="productMessage" class="form-message" aria-live="polite"></p>
           </form>
 
@@ -418,16 +380,15 @@
     </section>
   </div>
 
-  <!-- PRODUCT IMAGE VIEWER -->
-  <div class="image-viewer" id="imageViewer" hidden>
-    <button class="icon-button viewer-close" id="viewerClose" aria-label="Close image">×</button>
-    <button class="viewer-arrow viewer-prev" id="viewerPrev" aria-label="Previous image">‹</button>
-    <img id="viewerImage" alt="Product enlarged">
-    <button class="viewer-arrow viewer-next" id="viewerNext" aria-label="Next image">›</button>
+  <!-- Fullscreen Product Image Viewer -->
+  <div id="imageViewer" class="image-viewer" hidden role="dialog" aria-modal="true" aria-label="Product photo viewer">
+    <button id="viewerClose" class="icon-button viewer-close" type="button" aria-label="Close photo viewer">×</button>
+    <button id="viewerPrev" class="viewer-arrow viewer-prev" type="button" aria-label="Previous photo">‹</button>
+    <img id="viewerImage" alt="Product preview">
+    <button id="viewerNext" class="viewer-arrow viewer-next" type="button" aria-label="Next photo">›</button>
     <p id="viewerCounter"></p>
   </div>
 
-  <script type="module" src="script.js"></script>
-
+  <script type="module" src="./script.js"></script>
 </body>
 </html>
