@@ -17,7 +17,7 @@ const VAPID_PUBLIC_KEY =
 
 // New Year 2027 celebration window (ends Jan 2, 2027 00:00:00 local time)
 const NEW_YEAR_END_MS = new Date(2027, 0, 2, 0, 0, 0).getTime();
-const NEW_YEAR_SESSION_KEY = "tanisha_ny2027_session_played_v2";
+const NEW_YEAR_SESSION_KEY = "tanisha_ny2027_session_played_v3";
 
 const POLICIES = {
   shipping: {
@@ -51,50 +51,161 @@ let editingOriginalPaths = [];
 let editingKeptPaths = [];
 
 // ========================================
-// NEW YEAR 2027 CORNER POP-UPS & OPEN ANIMATION
+// NEW YEAR 2027 TOP BANNER (ABOVE HEADER)
+// + FULLSCREEN BURST ON FRESH OPEN
 // ========================================
-function mountNewYearCornerPopups() {
+function mountNewYearTopBanner() {
   if (Date.now() >= NEW_YEAR_END_MS) {
-    document.getElementById("ny2027CornerLeft")?.remove();
-    document.getElementById("ny2027CornerRight")?.remove();
+    document.getElementById("ny2027TopBanner")?.remove();
     return;
   }
+  if (document.getElementById("ny2027TopBanner")) return;
 
-  const createCornerPopup = (id, sideCss, text) => {
-    if (document.getElementById(id)) return;
-    const el = document.createElement("div");
-    el.id = id;
-    el.setAttribute("aria-hidden", "true");
-    el.textContent = text;
-    el.style.cssText = [
-      "position:fixed",
-      "top:10px",
-      sideCss,
-      "z-index:55",
-      "pointer-events:none",
-      "padding:6px 11px",
-      "border-radius:999px",
-      "background:rgba(52,38,45,0.92)",
-      "color:#fff",
-      "border:1px solid rgba(231,201,154,0.75)",
-      "box-shadow:0 8px 22px rgba(20,13,18,0.25)",
-      "font-size:10px",
-      "font-weight:600",
-      "letter-spacing:.06em",
-      "white-space:nowrap",
-      "backdrop-filter:blur(4px)"
-    ].join(";");
-    document.body.appendChild(el);
+  const banner = document.createElement("section");
+  banner.id = "ny2027TopBanner";
+  banner.setAttribute("aria-label", "Happy New Year 2027 Greeting");
+  banner.style.cssText = [
+    "position:relative",
+    "width:100%",
+    "min-height:84px",
+    "overflow:hidden",
+    "display:flex",
+    "align-items:center",
+    "justify-content:space-between",
+    "gap:10px",
+    "padding:10px 14px",
+    "background:linear-gradient(115deg,#34262d 0%,#65384b 50%,#34262d 100%)",
+    "border-bottom:2px solid #e7c99a",
+    "color:#fff",
+    "z-index:12"
+  ].join(";");
+
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";
+  banner.appendChild(canvas);
+
+  const cornerLeft = document.createElement("span");
+  cornerLeft.textContent = "✦ 2027";
+  cornerLeft.style.cssText = [
+    "position:relative",
+    "z-index:1",
+    "padding:5px 10px",
+    "border-radius:999px",
+    "background:rgba(255,255,255,0.12)",
+    "border:1px solid rgba(231,201,154,0.7)",
+    "color:#e7c99a",
+    "font-size:10px",
+    "font-weight:700",
+    "letter-spacing:.08em",
+    "white-space:nowrap",
+    "flex-shrink:0"
+  ].join(";");
+
+  const center = document.createElement("div");
+  center.style.cssText = "position:relative;z-index:1;text-align:center;flex:1;min-width:0;";
+  center.innerHTML = [
+    `<div style="font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#e7c99a;font-weight:700;">Welcome to Tanisha Silk Thread Jewellery</div>`,
+    `<div style="font-family:'Playfair Display',serif;font-size:clamp(18px,3.6vw,28px);font-weight:600;line-height:1.15;color:#fff;text-shadow:0 2px 12px rgba(231,201,154,0.45);">Happy New Year 2027</div>`,
+    `<div style="font-size:10px;color:#f3e7e9;margin-top:2px;">Wishing you joy, sparkle &amp; handmade elegance</div>`
+  ].join("");
+
+  const cornerRight = document.createElement("span");
+  cornerRight.textContent = "NEW YEAR ✧";
+  cornerRight.style.cssText = cornerLeft.style.cssText;
+
+  banner.appendChild(cornerLeft);
+  banner.appendChild(center);
+  banner.appendChild(cornerRight);
+
+  // Place above everything else (above .announcement and .site-header)
+  document.body.insertBefore(banner, document.body.firstChild);
+
+  // Live continuous fireworks/crackers inside the top banner
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if (prefersReducedMotion) return;
+
+  const resize = () => {
+    const rect = banner.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  window.addEventListener("resize", resize, { passive: true });
+
+  const palette = ["#e7c99a", "#ffd875", "#f4a8b8", "#ffffff", "#ff7b9c", "#c89bff"];
+  const sparks = [];
+
+  const spawnBannerBurst = () => {
+    const rect = banner.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const cx = rect.width * (0.12 + Math.random() * 0.76);
+    const cy = rect.height * (0.2 + Math.random() * 0.6);
+    const count = 20;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const speed = 0.8 + Math.random() * 2.4;
+      sparks.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        decay: 0.018 + Math.random() * 0.015,
+        r: 1.2 + Math.random() * 1.8,
+        color: palette[Math.floor(Math.random() * palette.length)]
+      });
+    }
   };
 
-  createCornerPopup("ny2027CornerLeft", "left:10px", "✦ NY 2027");
-  createCornerPopup("ny2027CornerRight", "right:10px", "Welcome 2027 ✧");
+  spawnBannerBurst();
+  const burstInterval = setInterval(() => {
+    if (Date.now() >= NEW_YEAR_END_MS) {
+      clearInterval(burstInterval);
+      banner.remove();
+      window.removeEventListener("resize", resize);
+      return;
+    }
+    spawnBannerBurst();
+  }, 950);
+
+  const animateBanner = () => {
+    if (!document.body.contains(banner)) return;
+    const rect = banner.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vy += 0.035;
+      s.life -= s.decay;
+      if (s.life <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = s.color;
+      ctx.shadowColor = s.color;
+      ctx.shadowBlur = 7;
+      ctx.fill();
+      ctx.restore();
+    }
+    requestAnimationFrame(animateBanner);
+  };
+  requestAnimationFrame(animateBanner);
 }
 
 function triggerNewYearCelebrationOnOpen() {
   if (Date.now() >= NEW_YEAR_END_MS) return;
 
-  mountNewYearCornerPopups();
+  mountNewYearTopBanner();
 
   try {
     if (sessionStorage.getItem(NEW_YEAR_SESSION_KEY) === "1") return;
@@ -131,7 +242,7 @@ function triggerNewYearCelebrationOnOpen() {
   badge.style.cssText = [
     "position:absolute",
     "left:50%",
-    "top:19%",
+    "top:24%",
     "transform:translate(-50%,-50%) scale(0.92)",
     "text-align:center",
     "padding:15px 26px",
