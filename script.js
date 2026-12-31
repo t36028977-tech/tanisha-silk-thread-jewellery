@@ -3,10 +3,10 @@ import {
   supabaseConfigured
 } from "./supabase.js";
 
-// ==========================================
+// ========================================
 // TANISHA SILK THREAD JEWELLERY
 // COMPLETE WEBSITE SCRIPT
-// ==========================================
+// ========================================
 const SELLER_USER_ID = "ce33cf54-de8e-4c22-8103-11e46d990e70";
 const IMAGE_BUCKET = "product-images";
 const SHOP_WHATSAPP = "919080881602";
@@ -18,23 +18,19 @@ const VAPID_PUBLIC_KEY =
 const POLICIES = {
   shipping: {
     title: "Shipping Info",
-    html: `
-      <p><strong>Dispatch Timeline:</strong> Ready-to-ship pieces are typically dispatched within 1–3 business days. Custom or bulk bridal orders may take longer and are confirmed on WhatsApp.</p>
-      <p>Shipping is calculated on WhatsApp based on your location and parcel weight.</p>
-      <p>Payment details are shared privately inside WhatsApp only after we confirm stock availability and shipping charges.</p>
-      <p><strong>Damage &amp; Replacement Note:</strong> If an item arrives damaged, an unboxing video is required to request a replacement.</p>
-    `
+    html: `<p><strong>Dispatch Timeline:</strong> Ready-to-ship pieces are typically dispatched within 1–3 business days. Custom or bulk bridal orders may take longer and are confirmed on WhatsApp.</p>
+           <p>Shipping is calculated on WhatsApp based on your location and parcel weight.</p>
+           <p>Payment details are shared privately inside WhatsApp only after we confirm stock availability and shipping charges.</p>
+           <p><strong>Damage &amp; Replacement Note:</strong> If an item arrives damaged, an unboxing video is required to request a replacement.</p>`
   },
   returns: {
     title: "Handmade Return & Damage Policy",
-    html: `
-      <p>Because silk thread jewellery and floral accessories are handcrafted in India, minor variations in colour or finish can occur.</p>
-      <ul>
-        <li><strong>Dispatch Timeline:</strong> Ready-to-ship orders are dispatched within 1–3 business days; custom orders follow the timeline confirmed on WhatsApp.</li>
-        <li><strong>Damaged Items:</strong> Damaged, defective, or incorrect items are eligible for replacement only if you share a clear unboxing video and photos on WhatsApp within 24 hours of delivery.</li>
-        <li>Custom or made-to-order pieces are non-returnable unless damaged in transit.</li>
-      </ul>
-    `
+    html: `<p>Because silk thread jewellery and floral accessories are handcrafted in India, minor variations in colour or finish can occur.</p>
+           <ul>
+             <li><strong>Dispatch Timeline:</strong> Ready-to-ship orders are dispatched within 1–3 business days; custom orders follow the timeline confirmed on WhatsApp.</li>
+             <li><strong>Damaged Items:</strong> Damaged, defective, or incorrect items are eligible for replacement only if you share a clear unboxing video and photos on WhatsApp within 24 hours of delivery.</li>
+             <li>Custom or made-to-order pieces are non-returnable unless damaged in transit.</li>
+           </ul>`
   }
 };
 
@@ -42,12 +38,17 @@ let products = [];
 let cart = [];
 let viewerImages = [];
 let viewerIndex = 0;
+let preloadedViewerCache = new Map();
 let sellerOrdersCache = [];
 let sellerOrderChannel = null;
 
-// ==========================================
+// Track existing image paths while editing a product
+let editingOriginalPaths = [];
+let editingKeptPaths = [];
+
+// ========================================
 // COMMON HELPERS
-// ==========================================
+// ========================================
 const $ = (selector) => document.querySelector(selector);
 
 const money = (amount) =>
@@ -63,8 +64,20 @@ const escapeHTML = (value = "") =>
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
+    "'": "&#39;"
+  }[char]));
+
+const normalizeImagePaths = (rawPaths) => {
+  let parsed = rawPaths;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      parsed = parsed ? [parsed] : [];
+    }
+  }
+  return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+};
 
 const imageURL = (path) => {
   if (!path) return "";
@@ -127,9 +140,9 @@ function formatDate(value) {
   });
 }
 
-// ==========================================
+// ========================================
 // SELLER PUSH NOTIFICATIONS
-// ==========================================
+// ========================================
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -168,9 +181,9 @@ async function enableSellerPushNotifications() {
   return "Seller notifications enabled successfully!";
 }
 
-// ==========================================
+// ========================================
 // BASIC PAGE SETUP
-// ==========================================
+// ========================================
 function setupBasicPage() {
   if ($("#year")) {
     $("#year").textContent = new Date().getFullYear();
@@ -248,6 +261,21 @@ function setupBasicPage() {
   // Seller product management
   $("#productForm")?.addEventListener("submit", saveProduct);
   $("#cancelEdit")?.addEventListener("click", clearProductForm);
+  $("#replaceAllImagesBtn")?.addEventListener("click", () => {
+    editingKeptPaths = [];
+    renderExistingImagesEditor();
+  });
+
+  $("#existingImagesList")?.addEventListener("click", (event) => {
+    const removeBtn = event.target.closest("[data-remove-image]");
+    if (!removeBtn) return;
+    const idx = Number(removeBtn.dataset.removeImage);
+    if (!Number.isNaN(idx)) {
+      editingKeptPaths.splice(idx, 1);
+      renderExistingImagesEditor();
+    }
+  });
+
   document.querySelectorAll("[data-tab]").forEach((button) => {
     button.addEventListener("click", () => {
       switchTab(button.dataset.tab);
@@ -262,6 +290,14 @@ function setupBasicPage() {
     if (event.target.id === "imageViewer") closeViewer();
   });
 
+  document.addEventListener("keydown", (event) => {
+    const viewer = $("#imageViewer");
+    if (!viewer || viewer.hidden) return;
+    if (event.key === "Escape") closeViewer();
+    if (event.key === "ArrowLeft") moveViewer(-1);
+    if (event.key === "ArrowRight") moveViewer(1);
+  });
+
   // Product grid
   $("#productGrid")?.addEventListener("click", (event) => {
     const addButton = event.target.closest("[data-add]");
@@ -271,7 +307,7 @@ function setupBasicPage() {
     }
     const photo = event.target.closest("[data-view]");
     if (photo) {
-      const product = products.find((item) => item.id === photo.dataset.view);
+      const product = products.find((item) => String(item.id) === String(photo.dataset.view));
       if (product) openViewer(product);
     }
   });
@@ -282,13 +318,13 @@ function setupBasicPage() {
     if (!button) return;
     const id = button.dataset.id;
     const action = button.dataset.cartAction;
-    const product = products.find((item) => item.id === id);
+    const product = products.find((item) => String(item.id) === String(id));
     const maxStock = getStock(product);
 
     if (action === "remove") {
-      cart = cart.filter((item) => item.id !== id);
+      cart = cart.filter((item) => String(item.id) !== String(id));
     } else {
-      const item = cart.find((entry) => entry.id === id);
+      const item = cart.find((entry) => String(entry.id) === String(id));
       if (item) {
         if (action === "increase") {
           if (item.quantity >= maxStock) {
@@ -299,7 +335,7 @@ function setupBasicPage() {
         } else {
           item.quantity--;
           if (item.quantity <= 0) {
-            cart = cart.filter((entry) => entry.id !== id);
+            cart = cart.filter((entry) => String(entry.id) !== String(id));
           }
         }
       }
@@ -313,27 +349,23 @@ function setupBasicPage() {
     const button = event.target.closest("[data-product-action]");
     if (!button) return;
     const id = button.dataset.id;
-    if (button.dataset.productAction === "edit") editProduct(id);
-    if (button.dataset.productAction === "delete") deleteProduct(id);
+    const action = button.dataset.productAction;
+    if (action === "edit") editProduct(id);
+    if (action === "delete") deleteProduct(id);
   });
 
   // Seller order status
   $("#sellerOrders")?.addEventListener("change", updateOrderStatus);
 }
 
-// ==========================================
+// ========================================
 // CUSTOMER PRODUCTS
-// ==========================================
+// ========================================
 async function loadProducts() {
   const grid = $("#productGrid");
   if (!supabaseConfigured) {
     if (grid) {
-      grid.innerHTML = `
-        <div class="empty-state">
-          <p>Website setup is not complete yet.</p>
-          <p>Please connect Supabase.</p>
-        </div>
-      `;
+      grid.innerHTML = `<div class="empty-state"><p>Website setup is not complete yet.</p><p>Please connect Supabase.</p></div>`;
     }
     return;
   }
@@ -399,7 +431,7 @@ function renderProducts() {
 
   grid.innerHTML = filtered
     .map((product) => {
-      const paths = Array.isArray(product.image_paths) ? product.image_paths : [];
+      const paths = normalizeImagePaths(product.image_paths);
       const photo = paths.length ? imageURL(paths[0]) : "";
       const stock = getStock(product);
       const outOfStock = stock <= 0;
@@ -409,7 +441,7 @@ function renderProducts() {
           <div class="product-photo" data-view="${escapeHTML(product.id)}">
             ${
               photo
-                ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(product.name)}" loading="lazy">`
+                ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async">`
                 : `<div class="photo-placeholder">T</div>`
             }
           </div>
@@ -432,18 +464,18 @@ function renderProducts() {
     .join("");
 }
 
-// ==========================================
+// ========================================
 // SHOPPING CART & WHATSAPP ORDER LIST
-// ==========================================
+// ========================================
 function addToCart(id) {
-  const product = products.find((item) => item.id === id);
+  const product = products.find((item) => String(item.id) === String(id));
   if (!product) return;
   const stock = getStock(product);
   if (stock <= 0) {
     if ($("#shopMessage")) $("#shopMessage").textContent = `${product.name} is currently out of stock.`;
     return;
   }
-  const existing = cart.find((item) => item.id === id);
+  const existing = cart.find((item) => String(item.id) === String(id));
   if (existing) {
     if (existing.quantity >= stock) {
       if ($("#shopMessage")) $("#shopMessage").textContent = `Only ${stock} of ${product.name} available in stock.`;
@@ -459,7 +491,7 @@ function addToCart(id) {
 
 function cartTotal() {
   return cart.reduce((total, item) => {
-    const product = products.find((p) => p.id === item.id);
+    const product = products.find((p) => String(p.id) === String(item.id));
     return total + (product ? Number(product.price) * item.quantity : 0);
   }, 0);
 }
@@ -470,7 +502,7 @@ function renderCart() {
 
   cart = cart
     .map((item) => {
-      const product = products.find((p) => p.id === item.id);
+      const product = products.find((p) => String(p.id) === String(item.id));
       if (!product) return null;
       const maxStock = getStock(product);
       if (maxStock <= 0) return null;
@@ -483,16 +515,12 @@ function renderCart() {
   } else {
     container.innerHTML = cart
       .map((item) => {
-        const product = products.find((p) => p.id === item.id);
-        const path = product.image_paths?.[0];
-        const photo = path ? imageURL(path) : "";
+        const product = products.find((p) => String(p.id) === String(item.id));
+        const paths = normalizeImagePaths(product.image_paths);
+        const photo = paths.length ? imageURL(paths[0]) : "";
         return `
           <div class="cart-row">
-            ${
-              photo
-                ? `<img class="cart-thumb" src="${escapeHTML(photo)}" alt="">`
-                : `<div class="cart-thumb photo-placeholder">T</div>`
-            }
+            ${photo ? `<img class="cart-thumb" src="${escapeHTML(photo)}" alt="${escapeHTML(product.name)}">` : `<div class="photo-placeholder cart-thumb">T</div>`}
             <div>
               <h4>${escapeHTML(product.name)}</h4>
               <small>${money(product.price)} · ${getStock(product)} left</small>
@@ -532,37 +560,21 @@ function sendOrderListOnWhatsApp() {
 
   const lines = cart
     .map((item, index) => {
-      const product = products.find((p) => p.id === item.id);
+      const product = products.find((p) => String(p.id) === String(item.id));
       if (!product) return null;
 
       const quantity = Number(item.quantity) || 1;
       const unitPrice = Number(product.price) || 0;
       const lineTotal = unitPrice * quantity;
-
-      let rawPaths = product.image_paths;
-      if (typeof rawPaths === "string") {
-        try {
-          rawPaths = JSON.parse(rawPaths);
-        } catch {
-          rawPaths = rawPaths ? [rawPaths] : [];
-        }
-      }
-
-      const paths = Array.isArray(rawPaths) ? rawPaths.filter(Boolean) : [];
+      const paths = normalizeImagePaths(product.image_paths);
       const photoUrls = paths.map(imageURL).filter(Boolean);
 
       const details = [
         `${index + 1}. ${product.name} x ${quantity} (${money(lineTotal)})`,
         `Category: ${product.category || "Jewellery"}`,
-        `Product ID: ${product.id}`
+        `Product ID: ${product.id}`,
+        `Photo: ${photoUrls.length ? photoUrls[0] : "Not available"}`
       ];
-
-      if (photoUrls.length) {
-        details.push(`Photo: ${photoUrls[0]}`);
-      } else {
-        details.push("Photo: Not available");
-      }
-
       return details.join("\n");
     })
     .filter(Boolean);
@@ -588,11 +600,11 @@ function sendOrderListOnWhatsApp() {
   }
 }
 
-// ==========================================
+// ========================================
 // SELLER LOGIN AND AUTHENTICATION
-// ==========================================
+// ========================================
 async function verifySeller() {
-  if (!supabaseConfigured || SELLER_USER_ID.startsWith("YOUR_")) {
+  if (!supabaseConfigured || SELLER_USER_ID.startsWith("YOUR")) {
     throw new Error("Seller configuration is incomplete.");
   }
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -694,9 +706,9 @@ function switchTab(tabId) {
   if (tabId === "ordersTab") loadSellerOrders();
 }
 
-// ==========================================
+// ========================================
 // SELLER PRODUCT MANAGEMENT
-// ==========================================
+// ========================================
 async function loadSellerProducts() {
   try {
     await verifySeller();
@@ -723,19 +735,15 @@ function renderSellerProducts() {
   }
   container.innerHTML = list
     .map((product) => {
-      const path = product.image_paths?.[0];
-      const photo = path ? imageURL(path) : "";
+      const paths = normalizeImagePaths(product.image_paths);
+      const photo = paths.length ? imageURL(paths[0]) : "";
       const stock = getStock(product);
       return `
         <div class="seller-item">
-          ${
-            photo
-              ? `<img src="${escapeHTML(photo)}" alt="">`
-              : `<div class="seller-item-photo photo-placeholder">T</div>`
-          }
+          ${photo ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(product.name)}">` : `<div class="photo-placeholder" style="width:52px;height:52px;font-size:20px;">T</div>`}
           <div class="seller-item-info">
             <strong>${escapeHTML(product.name)}</strong>
-            <small>${money(product.price)} · Stock: ${stock} · ${escapeHTML(product.category || "")} · ${product.active ? "Active" : "Hidden"}</small>
+            <small>${money(product.price)} · Stock: ${stock} · ${escapeHTML(product.category || "")} · ${paths.length} photo(s) · ${product.active ? "Active" : "Hidden"}</small>
           </div>
           <div class="seller-item-actions">
             <button type="button" data-product-action="edit" data-id="${escapeHTML(product.id)}">Edit</button>
@@ -747,19 +755,57 @@ function renderSellerProducts() {
     .join("");
 }
 
+function renderExistingImagesEditor() {
+  const box = $("#existingImagesBox");
+  const list = $("#existingImagesList");
+  if (!box || !list) return;
+
+  const isEditing = Boolean($("#productForm")?.elements.id.value);
+  if (!isEditing) {
+    box.hidden = true;
+    list.innerHTML = "";
+    return;
+  }
+
+  box.hidden = false;
+  if (!editingKeptPaths.length) {
+    list.innerHTML = `<small class="field-hint">All existing photos marked for removal. Upload new photos below (up to 5).</small>`;
+    return;
+  }
+
+  list.innerHTML = editingKeptPaths
+    .map((path, idx) => {
+      const url = imageURL(path);
+      return `
+        <div class="existing-image-thumb">
+          <img src="${escapeHTML(url)}" alt="Product photo ${idx + 1}">
+          <button type="button" class="remove-existing-image" data-remove-image="${idx}" title="Remove photo" aria-label="Remove photo">×</button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 function editProduct(id) {
-  const product = (window._sellerProducts || []).find((item) => item.id === id);
+  const product = (window._sellerProducts || []).find((item) => String(item.id) === String(id));
   if (!product) return;
   const form = $("#productForm");
+  if (!form) return;
+
   form.elements.id.value = product.id;
-  form.elements.name.value = product.name;
+  form.elements.name.value = product.name || "";
   form.elements.description.value = product.description || "";
-  form.elements.price.value = product.price;
+  form.elements.price.value = product.price ?? "";
   form.elements.stock.value = getStock(product);
   form.elements.category.value = product.category || "";
   form.elements.images.value = "";
+
+  editingOriginalPaths = normalizeImagePaths(product.image_paths);
+  editingKeptPaths = [...editingOriginalPaths];
+  renderExistingImagesEditor();
+
   $("#productFormTitle").textContent = "Edit product";
-  message($("#productMessage"), `Editing ${product.name}`);
+  message($("#productMessage"), `Editing ${product.name} — update any details or photos below.`);
   $("#productsTab")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -769,6 +815,9 @@ function clearProductForm() {
   form.reset();
   form.elements.id.value = "";
   form.elements.stock.value = "1";
+  editingOriginalPaths = [];
+  editingKeptPaths = [];
+  renderExistingImagesEditor();
   $("#productFormTitle").textContent = "Add a product";
   message($("#productMessage"), "");
 }
@@ -795,29 +844,51 @@ async function saveProduct(event) {
     if (files.some((file) => file.size > 5 * 1024 * 1024)) throw new Error("Each image must be 5 MB or smaller.");
     if (files.some((file) => !file.type.startsWith("image/"))) throw new Error("Please select image files only.");
 
-    button.disabled = true;
-    button.textContent = "Saving...";
+    const basePaths = id ? [...editingKeptPaths] : [];
+    if (basePaths.length + files.length > 5) {
+      throw new Error(`A product can have at most 5 images total (currently ${basePaths.length} kept + ${files.length} new).`);
+    }
 
-    const existing = (window._sellerProducts || []).find((item) => item.id === id);
-    const imagePaths = [...(existing?.image_paths || [])];
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Saving...";
+    }
 
+    const uploadedPaths = [];
     for (const file of files) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "__");
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
       const { error } = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, { upsert: false });
       if (error) throw error;
-      imagePaths.push(path);
+      uploadedPaths.push(path);
     }
 
-    if (imagePaths.length > 5) {
-      throw new Error("A product can have no more than 5 images in total.");
-    }
+    const finalImagePaths = [...basePaths, ...uploadedPaths];
+    const productData = {
+      name,
+      description,
+      price,
+      stock,
+      category,
+      image_paths: finalImagePaths,
+      active: true
+    };
 
-    const productData = { name, description, price, stock, category, image_paths: imagePaths, active: true };
     const result = id
       ? await supabase.from("products").update(productData).eq("id", id)
       : await supabase.from("products").insert(productData);
     if (result.error) throw result.error;
+
+    // Clean up removed storage objects when editing
+    if (id) {
+      const removedPaths = editingOriginalPaths.filter((p) => !editingKeptPaths.includes(p));
+      const storageKeys = removedPaths
+        .map((p) => (typeof p === "string" ? p : p?.path || ""))
+        .filter((p) => p && !/^https?:\/\//i.test(p));
+      if (storageKeys.length) {
+        await supabase.storage.from(IMAGE_BUCKET).remove(storageKeys).catch(console.error);
+      }
+    }
 
     clearProductForm();
     message($("#productMessage"), "Product saved successfully!");
@@ -826,8 +897,10 @@ async function saveProduct(event) {
     console.error(error);
     message($("#productMessage"), error.message || "Unable to save product.", true);
   } finally {
-    button.disabled = false;
-    button.textContent = "Save product";
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Save product";
+    }
   }
 }
 
@@ -845,9 +918,9 @@ async function deleteProduct(id) {
   }
 }
 
-// ==========================================
+// ========================================
 // SELLER CUSTOMER ORDERS
-// ==========================================
+// ========================================
 async function loadSellerOrders() {
   const container = $("#sellerOrders");
   if (!container) return;
@@ -856,7 +929,7 @@ async function loadSellerOrders() {
     container.innerHTML = `<div class="empty-state">Loading customer orders...</div>`;
     const { data: orders, error: orderError } = await supabase
       .from("orders")
-      .select("*, order_items(*)")
+      .select("*, order_items()")
       .order("created_at", { ascending: false });
     if (orderError) throw orderError;
 
@@ -865,7 +938,6 @@ async function loadSellerOrders() {
     const productIds = [
       ...new Set(orderList.flatMap((o) => (o.order_items || []).map((i) => i.product_id).filter(Boolean)))
     ];
-
     let productMap = {};
     if (productIds.length) {
       const { data: productData, error: productError } = await supabase
@@ -898,18 +970,14 @@ function renderSellerOrders(orders, productMap = {}) {
         .map((item) => {
           const product = productMap[item.product_id] || {};
           const name = product.name || item.product_name || "Jewellery product";
-          const paths = Array.isArray(product.image_paths) ? product.image_paths : [];
+          const paths = normalizeImagePaths(product.image_paths);
           const photo = paths.length ? imageURL(paths[0]) : "";
           const quantity = Number(item.quantity) || 1;
           const unitPrice = Number(item.price ?? product.price ?? 0);
           return `
             <div class="order-product-row">
               <div class="order-product-photo">
-                ${
-                  photo
-                    ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(name)}" loading="lazy">`
-                    : `<div class="photo-placeholder">T</div>`
-                }
+                ${photo ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(name)}">` : `<div class="photo-placeholder">T</div>`}
               </div>
               <div class="order-product-info">
                 <strong>${escapeHTML(name)}</strong>
@@ -987,13 +1055,42 @@ async function updateOrderStatus(event) {
   }
 }
 
-// ==========================================
-// PRODUCT IMAGE VIEWER
-// ==========================================
+// ========================================
+// PRODUCT IMAGE VIEWER (INSTANT PRELOAD)
+// ========================================
+function preloadImageUrl(url) {
+  if (!url) return Promise.resolve();
+  if (preloadedViewerCache.has(url)) return preloadedViewerCache.get(url);
+
+  const img = new Image();
+  img.decoding = "async";
+  img.src = url;
+
+  const promise = (typeof img.decode === "function"
+    ? img.decode().catch(() => new Promise((resolve) => {
+        img.onload = resolve;
+        img.onerror = resolve;
+      }))
+    : new Promise((resolve) => {
+        img.onload = resolve;
+        img.onerror = resolve;
+      })
+  ).then(() => url);
+
+  preloadedViewerCache.set(url, promise);
+  return promise;
+}
+
 function openViewer(product) {
-  viewerImages = (product.image_paths || []).map(imageURL);
+  viewerImages = normalizeImagePaths(product.image_paths).map(imageURL).filter(Boolean);
   viewerIndex = 0;
   if (!viewerImages.length) return;
+
+  // Preload every image in the product immediately
+  viewerImages.forEach((url) => {
+    preloadImageUrl(url);
+  });
+
   updateViewer();
   openModal("imageViewer");
 }
@@ -1001,8 +1098,22 @@ function openViewer(product) {
 function updateViewer() {
   const image = $("#viewerImage");
   if (!image || !viewerImages.length) return;
-  image.src = viewerImages[viewerIndex];
-  if ($("#viewerCounter")) $("#viewerCounter").textContent = `${viewerIndex + 1} / ${viewerImages.length}`;
+
+  const targetUrl = viewerImages[viewerIndex];
+  const nextUrl = viewerImages[(viewerIndex + 1) % viewerImages.length];
+  const prevUrl = viewerImages[(viewerIndex - 1 + viewerImages.length) % viewerImages.length];
+
+  // Keep neighbors warm in cache
+  preloadImageUrl(nextUrl);
+  preloadImageUrl(prevUrl);
+
+  image.classList.remove("is-loading");
+  if (image.src !== targetUrl) {
+    image.src = targetUrl;
+  }
+  if ($("#viewerCounter")) {
+    $("#viewerCounter").textContent = `${viewerIndex + 1} / ${viewerImages.length}`;
+  }
 }
 
 function moveViewer(direction) {
@@ -1017,9 +1128,9 @@ function closeViewer() {
   viewerImages = [];
 }
 
-// ==========================================
+// ========================================
 // REAL-TIME SELLER ORDER UPDATES
-// ==========================================
+// ========================================
 async function enableSellerRealtimeOrders() {
   await verifySeller();
   if (sellerOrderChannel) return;
@@ -1040,9 +1151,9 @@ function disableSellerRealtimeOrders() {
   }
 }
 
-// ==========================================
+// ========================================
 // WEBSITE INITIALIZATION
-// ==========================================
+// ========================================
 window.addEventListener("load", async () => {
   if ("serviceWorker" in navigator) {
     try {
@@ -1071,12 +1182,7 @@ window.addEventListener("load", async () => {
   } else {
     const grid = $("#productGrid");
     if (grid) {
-      grid.innerHTML = `
-        <div class="empty-state">
-          <p>Welcome to Tanisha Silk Thread Jewellery!</p>
-          <p>Our collection will appear here once the shop is connected.</p>
-        </div>
-      `;
+      grid.innerHTML = `<div class="empty-state"><p>Welcome to Tanisha Silk Thread Jewellery!</p><p>Our collection will appear here once the shop is connected.</p></div>`;
     }
   }
 });
