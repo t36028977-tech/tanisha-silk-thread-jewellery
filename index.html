@@ -290,7 +290,7 @@
               Description
               <textarea name="description" rows="2" maxlength="1000"></textarea>
             </label>
-            <div class="form-three">
+            <div class="form-two">
               <label>
                 Price (₹)
                 <input name="price" type="number" min="0" step="0.01" required>
@@ -299,52 +299,55 @@
                 Stock quantity
                 <input name="stock" type="number" min="0" step="1" value="1" required>
               </label>
-              <label>
-                Category
-                <select name="category" required>
-                  <option value="">Select a category</option>
-                  <option value="Silk Thread Earrings">Silk Thread Earrings</option>
-                  <option value="Jhumkas">Jhumkas</option>
-                  <option value="Stud Earrings">Stud Earrings</option>
-                  <option value="Hoop Earrings">Hoop Earrings</option>
-                  <option value="Chandbalis">Chandbalis</option>
-                  <option value="Drop Earrings">Drop Earrings</option>
-                  <option value="Necklaces">Necklaces</option>
-                  <option value="Chokers">Chokers</option>
-                  <option value="Long Necklaces">Long Necklaces</option>
-                  <option value="Pendant Sets">Pendant Sets</option>
-                  <option value="Jewellery Sets">Jewellery Sets</option>
-                  <option value="Haram">Haram</option>
-                  <option value="Silk Thread Bangles">Silk Thread Bangles</option>
-                  <option value="Designer Bangles">Designer Bangles</option>
-                  <option value="Bracelets">Bracelets</option>
-                  <option value="Bracelet Watch">Bracelet Watch</option>
-                  <option value="Kada">Kada</option>
-                  <option value="Anklets">Anklets</option>
-                  <option value="Payal">Payal</option>
-                  <option value="Toe Rings">Toe Rings</option>
-                  <option value="Maang Tikka">Maang Tikka</option>
-                  <option value="Hair Accessories">Hair Accessories</option>
-                  <option value="Hair Clips">Hair Clips</option>
-                  <option value="Centre Clip">Centre Clip</option>
-                  <option value="Tic-Tac Clip">Tic-Tac Clip</option>
-                  <option value="Head Band">Head Band</option>
-                  <option value="Juda Accessories">Juda Accessories</option>
-                  <option value="Rings">Rings</option>
-                  <option value="Nose Pins">Nose Pins</option>
-                  <option value="Brooches">Brooches</option>
-                  <option value="Waist Belts">Waist Belts</option>
-                  <option value="Kids Jewellery">Kids Jewellery</option>
-                  <option value="Bridal Jewellery">Bridal Jewellery</option>
-                  <option value="Festive Jewellery">Festive Jewellery</option>
-                  <option value="Combo Offers">Combo Offers</option>
-                  <option value="Others">Others</option>
-                  <option value="Artificial Foam Jasmine Hair Accessories">Artificial Foam Jasmine Hair Accessories</option>
-                  <option value="Artificial Foam Jasmine/Mullai Strings">Artificial Foam Jasmine/Mullai Strings</option>
-                  <option value="Artificial Foam Kanagambaram">Artificial Foam Kanagambaram</option>
-                </select>
-              </label>
             </div>
+
+            <fieldset class="category-picker">
+              <legend>Categories (select one or more)</legend>
+              <div id="categoryCheckboxList" class="category-checkbox-grid">
+                <label class="category-chip"><input type="checkbox" name="categories" value="Silk Thread Earrings"><span>Silk Thread Earrings</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Jhumkas"><span>Jhumkas</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Stud Earrings"><span>Stud Earrings</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Hoop Earrings"><span>Hoop Earrings</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Chandbalis"><span>Chandbalis</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Drop Earrings"><span>Drop Earrings</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Necklaces"><span>Necklaces</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Chokers"><span>Chokers</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Long Necklaces"><span>Long Necklaces</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Pendant Sets"><span>Pendant Sets</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Jewellery Sets"><span>Jewellery Sets</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Haram"><span>Haram</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Silk Thread Bangles"><span>Silk Thread Bangles</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Designer Bangles"><span>Designer Bangles</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Bracelets"><span>Bracelets</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Bracelet Watch"><span>Bracelet Watch</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Kada"><span>Kada</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Anklets"><span>Anklets</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Payal"><span>Payal</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Toe Rings"><span>Toe Rings</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Maang Tikka"><span>Maang Tikka</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Hair Accessories"><span>Hair Accessories</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Hair Clips"><span>Hair Clips</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Centre Clip"><span>Centre Clip</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Tic-Tac Clip"><span>Tic-Tac Clip</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Clutch Clips"><span>Clutch Clips</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="U-Pin"><span>U-Pin</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Head Band"><span>Head Band</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Juda Accessories"><span>Juda Accessories</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Rings"><span>Rings</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Nose Pins"><span>Nose Pins</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Brooches"><span>Brooches</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Waist Belts"><span>Waist Belts</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Kids Jewellery"><span>Kids Jewellery</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Bridal Jewellery"><span>Bridal Jewellery</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Festive Jewellery"><span>Festive Jewellery</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Combo Offers"><span>Combo Offers</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Others"><span>Others</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Artificial Foam Jasmine Hair Accessories"><span>Artificial Foam Jasmine Hair Accessories</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Artificial Foam Jasmine/Mullai Strings"><span>Artificial Foam Jasmine/Mullai Strings</span></label>
+                <label class="category-chip"><input type="checkbox" name="categories" value="Artificial Foam Kanagambaram"><span>Artificial Foam Kanagambaram</span></label>
+              </div>
+              <span id="selectedCategoriesSummary" class="field-hint">Selected: None</span>
+            </fieldset>
 
             <div id="existingImagesBox" class="existing-images-box" hidden>
               <div class="existing-images-head">
