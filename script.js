@@ -899,9 +899,12 @@ async function saveProduct(event) {
     if (files.length > 5) throw new Error("You can upload up to 5 images.");
     if (files.some((file) => file.size > 5 * 1024 * 1024)) throw new Error("Each image must be 5 MB or smaller.");
 
+    console.log("Selected files:", files.map((f) => ({ name: f.name, type: f.type, size: f.size })));
     const isImageFile = (file) => {
       if (file.type && file.type.startsWith("image/")) return true;
-      return /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(file.name || "");
+      if (/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(file.name || "")) return true;
+      // Fallback for Android content pickers that omit both MIME type and extension
+      return !file.type && !/\.[a-z0-9]{2,5}$/i.test(file.name || "");
     };
     if (files.some((file) => !isImageFile(file))) {
       throw new Error("Please select image files only.");
