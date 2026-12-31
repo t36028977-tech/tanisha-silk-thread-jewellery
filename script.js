@@ -494,6 +494,38 @@ function openPolicyModal(policyKey) {
   openModal("policyModal");
 }
 
+function mountCartPolicyLinks() {
+  const overlay = document.getElementById("cartOverlay");
+  if (!overlay || document.getElementById("cartPolicyFooter")) return;
+
+  const drawer =
+    overlay.querySelector(".cart-drawer, .modal-card, .drawer, [role='dialog']") ||
+    overlay.firstElementChild;
+  if (!drawer) return;
+
+  const bar = document.createElement("div");
+  bar.id = "cartPolicyFooter";
+  bar.style.cssText = [
+    "margin-top:14px",
+    "padding-top:12px",
+    "border-top:1px solid rgba(141,82,103,0.18)",
+    "display:flex",
+    "flex-wrap:wrap",
+    "align-items:center",
+    "justify-content:center",
+    "gap:10px 18px",
+    "font-size:12px"
+  ].join(";");
+
+  bar.innerHTML = `
+    <button type="button" data-policy="shipping" style="background:none;border:none;padding:0;color:#8d5267;text-decoration:underline;cursor:pointer;font:inherit;">Shipping Info</button>
+    <span aria-hidden="true" style="color:rgba(141,82,103,0.45);">·</span>
+    <button type="button" data-policy="returns" style="background:none;border:none;padding:0;color:#8d5267;text-decoration:underline;cursor:pointer;font:inherit;">Handmade Return &amp; Damage Policy</button>
+  `;
+
+  drawer.appendChild(bar);
+}
+
 function updateContactLinks() {
   const heroLink = $("#whatsappLink");
   const footerLink = $("#footerWhatsapp");
@@ -586,11 +618,14 @@ function setupBasicPage() {
     $("#year").textContent = new Date().getFullYear();
   }
   updateContactLinks();
+  mountCartPolicyLinks();
 
-  document.querySelectorAll("[data-policy]").forEach((button) => {
-    button.addEventListener("click", () => {
+  // Delegated policy clicks so both footer buttons and Bag modal links work
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-policy]");
+    if (button) {
       openPolicyModal(button.dataset.policy);
-    });
+    }
   });
 
   $("#sellerOpen")?.addEventListener("click", openSeller);
@@ -598,6 +633,7 @@ function setupBasicPage() {
 
   // Shopping cart
   $("#cartOpen")?.addEventListener("click", () => {
+    mountCartPolicyLinks();
     message($("#cartEnquiryMessage"), "");
     renderCart();
     openModal("cartOverlay");
