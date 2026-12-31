@@ -79,6 +79,32 @@ const normalizeImagePaths = (rawPaths) => {
   return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
 };
 
+const parseCategories = (product) => {
+  const raw = product?.categories ?? product?.category ?? "";
+  let list = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) list = parsed;
+      } catch {
+        list = trimmed.split(",");
+      }
+    } else {
+      list = trimmed.split(",");
+    }
+  }
+  return [...new Set(list.map((c) => String(c || "").trim()).filter(Boolean))];
+};
+
+const formatCategories = (product) => {
+  const cats = parseCategories(product);
+  return cats.length ? cats.join(", ") : "Jewellery";
+};
+
 const imageURL = (path) => {
   if (!path) return "";
   const raw =
@@ -138,6 +164,30 @@ function formatDate(value) {
     dateStyle: "medium",
     timeStyle: "short"
   });
+}
+
+// ========================================
+// MULTI-CATEGORY PICKER HELPERS
+// ========================================
+function getSelectedFormCategories() {
+  return Array.from(
+    document.querySelectorAll('#productForm input[name="categories"]:checked')
+  ).map((el) => el.value);
+}
+
+function setSelectedFormCategories(values = []) {
+  const targetSet = new Set(values.map((v) => String(v).trim()));
+  document.querySelectorAll('#productForm input[name="categories"]').forEach((el) => {
+    el.checked = targetSet.has(el.value);
+  });
+  updateSelectedCategoriesSummary();
+}
+
+function updateSelectedCategoriesSummary() {
+  const summary = $("#selectedCategoriesSummary");
+  if (!summary) return;
+  const selected = getSelectedFormCategories();
+  summary.textContent = selected.length ? `Selected: ${selected.join(", ")}` : "Selected: None";
 }
 
 // ========================================
@@ -259,6 +309,7 @@ function setupBasicPage() {
   });
 
   // Seller product management
+  $("#categoryCheckboxList")?.addEventListener("change", updateSelectedCategoriesSummary);
   $("#productForm")?.addEventListener("submit", saveProduct);
   $("#cancelEdit")?.addEventListener("click", clearProductForm);
   $("#replaceAllImagesBtn")?.addEventListener("click", () => {
@@ -394,9 +445,10 @@ function renderCategories() {
   const select = $("#categoryFilter");
   if (!select) return;
   const previous = select.value;
-  const categories = [...new Set(products.map((p) => p.category).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b)
-  );
+  const categories = [
+    ...new Set(products.flatMap((p) => parseCategories(p)))
+  ].sort((a, b) => a.localeCompare(b));
+
   select.innerHTML =
     '<option value="">All categories</option>' +
     categories
@@ -416,8 +468,10 @@ function renderProducts() {
   const sort = $("#sortFilter")?.value || "newest";
 
   let filtered = products.filter((product) => {
-    const searchable = `${product.name} ${product.description || ""} ${product.category || ""}`.toLowerCase();
-    return searchable.includes(search) && (!category || product.category === category);
+    const productCats = parseCategories(product);
+    const searchable = `${product.name} ${product.description || ""} ${productCats.join(" ")}`.toLowerCase();
+    const matchesCategory = !category || productCats.includes(category);
+    return searchable.includes(search) && matchesCategory;
   });
 
   if (sort === "low") filtered.sort((a, b) => Number(a.price) - Number(b.price));
@@ -447,7 +501,7 @@ function renderProducts() {
           </div>
           <div class="product-info">
             <span class="product-category">
-              ${escapeHTML(product.category || "Jewellery")} · ${outOfStock ? "Out of stock" : `${stock} in stock`}
+              ${escapeHTML(formatCategories(product))} · ${outOfStock ? "Out of stock" : `${stock} in stock`}
             </span>
             <h3>${escapeHTML(product.name)}</h3>
             <p class="product-description">${escapeHTML(product.description || "")}</p>
@@ -571,7 +625,7 @@ function sendOrderListOnWhatsApp() {
 
       const details = [
         `${index + 1}. ${product.name} x ${quantity} (${money(lineTotal)})`,
-        `Category: ${product.category || "Jewellery"}`,
+        `Categories: ${formatCategories(product)}`,
         `Product ID: ${product.id}`,
         `Photo: ${photoUrls.length ? photoUrls[0] : "Not available"}`
       ];
@@ -743,7 +797,7 @@ function renderSellerProducts() {
           ${photo ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(product.name)}">` : `<div class="photo-placeholder" style="width:52px;height:52px;font-size:20px;">T</div>`}
           <div class="seller-item-info">
             <strong>${escapeHTML(product.name)}</strong>
-            <small>${money(product.price)} · Stock: ${stock} · ${escapeHTML(product.category || "")} · ${paths.length} photo(s) · ${product.active ? "Active" : "Hidden"}</small>
+            <small>${money(product.price)} · Stock: ${stock} · ${escapeHTML(formatCategories(product))} · ${paths.length} photo(s) · ${product.active ? "Active" : "Hidden"}</small>
           </div>
           <div class="seller-item-actions">
             <button type="button" data-product-action="edit" data-id="${escapeHTML(product.id)}">Edit</button>
@@ -797,15 +851,16 @@ function editProduct(id) {
   form.elements.description.value = product.description || "";
   form.elements.price.value = product.price ?? "";
   form.elements.stock.value = getStock(product);
-  form.elements.category.value = product.category || "";
   form.elements.images.value = "";
+
+  setSelectedFormCategories(parseCategories(product));
 
   editingOriginalPaths = normalizeImagePaths(product.image_paths);
   editingKeptPaths = [...editingOriginalPaths];
   renderExistingImagesEditor();
 
   $("#productFormTitle").textContent = "Edit product";
-  message($("#productMessage"), `Editing ${product.name} — update any details or photos below.`);
+  message($("#productMessage"), `Editing ${product.name} — update any details, categories, or photos below.`);
   $("#productsTab")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -815,6 +870,7 @@ function clearProductForm() {
   form.reset();
   form.elements.id.value = "";
   form.elements.stock.value = "1";
+  setSelectedFormCategories([]);
   editingOriginalPaths = [];
   editingKeptPaths = [];
   renderExistingImagesEditor();
@@ -832,13 +888,13 @@ async function saveProduct(event) {
     const id = String(formData.get("id") || "");
     const name = String(formData.get("name") || "").trim();
     const description = String(formData.get("description") || "").trim();
-    const category = String(formData.get("category") || "").trim();
+    const selectedCategories = getSelectedFormCategories();
     const price = Number(formData.get("price"));
     const stock = Number(formData.get("stock"));
     const files = Array.from(form.elements.images.files || []);
 
-    if (!name || !category || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) {
-      throw new Error("Enter a valid product name, category, price and stock.");
+    if (!name || !selectedCategories.length || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) {
+      throw new Error("Enter a valid product name, at least one category, price, and stock.");
     }
     if (files.length > 5) throw new Error("You can upload up to 5 images.");
     if (files.some((file) => file.size > 5 * 1024 * 1024)) throw new Error("Each image must be 5 MB or smaller.");
@@ -869,17 +925,26 @@ async function saveProduct(event) {
       description,
       price,
       stock,
-      category,
+      category: selectedCategories.join(", "),
+      categories: selectedCategories,
       image_paths: finalImagePaths,
       active: true
     };
 
-    const result = id
+    let result = id
       ? await supabase.from("products").update(productData).eq("id", id)
       : await supabase.from("products").insert(productData);
+
+    // Fallback if your Supabase products table only has a `category` text column
+    if (result.error && /categories/i.test(result.error.message || "")) {
+      const { categories, ...fallbackData } = productData;
+      result = id
+        ? await supabase.from("products").update(fallbackData).eq("id", id)
+        : await supabase.from("products").insert(fallbackData);
+    }
+
     if (result.error) throw result.error;
 
-    // Clean up removed storage objects when editing
     if (id) {
       const removedPaths = editingOriginalPaths.filter((p) => !editingKeptPaths.includes(p));
       const storageKeys = removedPaths
@@ -1086,7 +1151,6 @@ function openViewer(product) {
   viewerIndex = 0;
   if (!viewerImages.length) return;
 
-  // Preload every image in the product immediately
   viewerImages.forEach((url) => {
     preloadImageUrl(url);
   });
@@ -1103,7 +1167,6 @@ function updateViewer() {
   const nextUrl = viewerImages[(viewerIndex + 1) % viewerImages.length];
   const prevUrl = viewerImages[(viewerIndex - 1 + viewerImages.length) % viewerImages.length];
 
-  // Keep neighbors warm in cache
   preloadImageUrl(nextUrl);
   preloadImageUrl(prevUrl);
 
