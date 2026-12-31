@@ -15,9 +15,9 @@ const SHOP_PAYEE_NAME = "Tanisha Silk Thread Jewellery";
 const VAPID_PUBLIC_KEY =
   "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1Rcclli2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
 
-// New Year 2027 one-time celebration window (ends Jan 2, 2027 00:00:00 local time)
+// New Year 2027 celebration window (ends Jan 2, 2027 00:00:00 local time)
 const NEW_YEAR_END_MS = new Date(2027, 0, 2, 0, 0, 0).getTime();
-const NEW_YEAR_SEEN_KEY = "tanisha_ny2027_seen_v1";
+const NEW_YEAR_SESSION_KEY = "tanisha_ny2027_session_played_v2";
 
 const POLICIES = {
   shipping: {
@@ -51,16 +51,56 @@ let editingOriginalPaths = [];
 let editingKeptPaths = [];
 
 // ========================================
-// ONE-TIME NEW YEAR 2027 CELEBRATION
+// NEW YEAR 2027 CORNER POP-UPS & OPEN ANIMATION
 // ========================================
-function triggerNewYearCelebrationOnce() {
+function mountNewYearCornerPopups() {
+  if (Date.now() >= NEW_YEAR_END_MS) {
+    document.getElementById("ny2027CornerLeft")?.remove();
+    document.getElementById("ny2027CornerRight")?.remove();
+    return;
+  }
+
+  const createCornerPopup = (id, sideCss, text) => {
+    if (document.getElementById(id)) return;
+    const el = document.createElement("div");
+    el.id = id;
+    el.setAttribute("aria-hidden", "true");
+    el.textContent = text;
+    el.style.cssText = [
+      "position:fixed",
+      "top:10px",
+      sideCss,
+      "z-index:55",
+      "pointer-events:none",
+      "padding:6px 11px",
+      "border-radius:999px",
+      "background:rgba(52,38,45,0.92)",
+      "color:#fff",
+      "border:1px solid rgba(231,201,154,0.75)",
+      "box-shadow:0 8px 22px rgba(20,13,18,0.25)",
+      "font-size:10px",
+      "font-weight:600",
+      "letter-spacing:.06em",
+      "white-space:nowrap",
+      "backdrop-filter:blur(4px)"
+    ].join(";");
+    document.body.appendChild(el);
+  };
+
+  createCornerPopup("ny2027CornerLeft", "left:10px", "✦ NY 2027");
+  createCornerPopup("ny2027CornerRight", "right:10px", "Welcome 2027 ✧");
+}
+
+function triggerNewYearCelebrationOnOpen() {
   if (Date.now() >= NEW_YEAR_END_MS) return;
 
+  mountNewYearCornerPopups();
+
   try {
-    if (localStorage.getItem(NEW_YEAR_SEEN_KEY) === "1") return;
-    localStorage.setItem(NEW_YEAR_SEEN_KEY, "1");
+    if (sessionStorage.getItem(NEW_YEAR_SESSION_KEY) === "1") return;
+    sessionStorage.setItem(NEW_YEAR_SESSION_KEY, "1");
   } catch {
-    // Ignore storage errors in restricted privacy modes
+    // Ignore storage restrictions in private browsing
   }
 
   const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -83,18 +123,22 @@ function triggerNewYearCelebrationOnce() {
   wrapper.appendChild(canvas);
 
   const badge = document.createElement("div");
-  badge.innerHTML = `<span style="letter-spacing:.2em;font-size:10px;text-transform:uppercase;color:#e7c99a;display:block;">Tanisha Silk Thread Jewellery</span><strong style="font-family:'Playfair Display',serif;font-size:clamp(22px,4vw,34px);font-weight:600;color:#fff;">Happy New Year 2027</strong>`;
+  badge.innerHTML = [
+    `<span style="letter-spacing:.2em;font-size:10px;text-transform:uppercase;color:#e7c99a;display:block;">Welcome to Tanisha Silk Thread Jewellery</span>`,
+    `<strong style="font-family:'Playfair Display',serif;font-size:clamp(22px,4vw,34px);font-weight:600;color:#fff;display:block;margin-top:2px;">Happy New Year 2027</strong>`,
+    `<small style="font-size:11px;color:#f3e7e9;display:block;margin-top:3px;">Handcrafted joy for every moment</small>`
+  ].join("");
   badge.style.cssText = [
     "position:absolute",
     "left:50%",
-    "top:16%",
+    "top:19%",
     "transform:translate(-50%,-50%) scale(0.92)",
     "text-align:center",
-    "padding:14px 26px",
-    "border-radius:999px",
-    "background:rgba(52,38,45,0.84)",
-    "border:1px solid rgba(231,201,154,0.65)",
-    "box-shadow:0 16px 40px rgba(20,13,18,0.32)",
+    "padding:15px 26px",
+    "border-radius:24px",
+    "background:rgba(52,38,45,0.88)",
+    "border:1px solid rgba(231,201,154,0.7)",
+    "box-shadow:0 16px 40px rgba(20,13,18,0.34)",
     "backdrop-filter:blur(6px)",
     "opacity:0",
     "transition:opacity 0.6s ease,transform 0.6s ease"
@@ -117,7 +161,7 @@ function triggerNewYearCelebrationOnce() {
 
   const palette = ["#e7c99a", "#f4a8b8", "#ffd875", "#c89bff", "#ffffff", "#ff7b9c"];
   const sparks = [];
-  const ribbons = Array.from({ length: 34 }, () => ({
+  const ribbons = Array.from({ length: 36 }, () => ({
     x: Math.random() * window.innerWidth,
     y: -20 - Math.random() * window.innerHeight * 0.5,
     w: 5 + Math.random() * 6,
@@ -127,13 +171,13 @@ function triggerNewYearCelebrationOnce() {
     rot: Math.random() * Math.PI * 2,
     vRot: -0.08 + Math.random() * 0.16,
     color: palette[Math.floor(Math.random() * palette.length)],
-    alpha: 0.9
+    alpha: 0.92
   }));
 
-  const launchBurst = (cx, cy, count = 42) => {
+  const launchBurst = (cx, cy, count = 44) => {
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
-      const speed = 1.8 + Math.random() * 4.8;
+      const speed = 1.9 + Math.random() * 5.0;
       sparks.push({
         x: cx,
         y: cy,
@@ -156,18 +200,18 @@ function triggerNewYearCelebrationOnce() {
 
   const w = () => window.innerWidth;
   const h = () => window.innerHeight;
-  launchBurst(w() * 0.25, h() * 0.32, 40);
-  launchBurst(w() * 0.75, h() * 0.28, 40);
+  launchBurst(w() * 0.22, h() * 0.30, 42);
+  launchBurst(w() * 0.78, h() * 0.28, 42);
 
   const burstTimers = [
-    setTimeout(() => launchBurst(w() * 0.5, h() * 0.24, 54), 750),
-    setTimeout(() => launchBurst(w() * 0.32, h() * 0.45, 38), 1550),
-    setTimeout(() => launchBurst(w() * 0.68, h() * 0.42, 38), 2250),
-    setTimeout(() => launchBurst(w() * 0.5, h() * 0.35, 48), 3100)
+    setTimeout(() => launchBurst(w() * 0.5, h() * 0.25, 56), 700),
+    setTimeout(() => launchBurst(w() * 0.30, h() * 0.46, 40), 1450),
+    setTimeout(() => launchBurst(w() * 0.70, h() * 0.44, 40), 2150),
+    setTimeout(() => launchBurst(w() * 0.5, h() * 0.36, 50), 2950)
   ];
 
   const startMs = performance.now();
-  const durationMs = 6200;
+  const durationMs = 6400;
   let rafId = 0;
   let cleanedUp = false;
 
@@ -1091,7 +1135,6 @@ async function saveProduct(event) {
     if (files.length > 5) throw new Error("You can upload up to 5 images.");
     if (files.some((file) => file.size > 5 * 1024 * 1024)) throw new Error("Each image must be 5 MB or smaller.");
 
-    console.log("Selected files:", files.map((f) => ({ name: f.name, type: f.type, size: f.size })));
     const isImageFile = (file) => {
       if (file.type && file.type.startsWith("image/")) return true;
       if (/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(file.name || "")) return true;
@@ -1430,7 +1473,7 @@ window.addEventListener("load", async () => {
   }
 
   setupBasicPage();
-  triggerNewYearCelebrationOnce();
+  triggerNewYearCelebrationOnOpen();
 
   if (supabaseConfigured) {
     loadProducts();
