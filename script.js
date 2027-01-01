@@ -15,6 +15,9 @@ const SHOP_PAYEE_NAME = "Tanisha Silk Thread Jewellery";
 const VAPID_PUBLIC_KEY =
   "BCz5-WWefWvj0uEF6gvY_rL8pBK4jGo1Rcclli2JuGzbwCv-iDbeE3rDJMWRuUwQDNP4z_Gwb_6a13pbPiHXuF8";
 
+const VISITOR_ID_KEY = "tanisha_unique_visitor_id_v1";
+const VISITOR_SYNCED_KEY = "tanisha_unique_visitor_synced_v1";
+
 const DEFAULT_CATEGORY_OPTIONS = [
   "Silk Thread Bangles",
   "Jhumkas",
@@ -61,6 +64,106 @@ let selectedFormCategories = new Set();
 // Track existing image paths while editing a product
 let editingOriginalPaths = [];
 let editingKeptPaths = [];
+
+// ========================================
+// UNIQUE VISITOR TRACKING (1 PER PERSON)
+// ========================================
+function getOrCreateVisitorId() {
+  try {
+    let id = localStorage.getItem(VISITOR_ID_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(VISITOR_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+async function trackUniqueVisitor() {
+  if (!supabaseConfigured) return;
+  try {
+    if (localStorage.getItem(VISITOR_SYNCED_KEY) === "1") return;
+  } catch {
+    return;
+  }
+
+  const visitorId = getOrCreateVisitorId();
+  if (!visitorId) return;
+
+  try {
+    const { error } = await supabase
+      .from("site_visitors")
+      .insert({ visitor_id: visitorId });
+
+    // Ignore duplicate key error (23505) since visitor already exists
+    if (!error || error.code === "23505") {
+      localStorage.setItem(VISITOR_SYNCED_KEY, "1");
+    }
+  } catch (err) {
+    console.error("Unique visitor tracking failed:", err);
+  }
+}
+
+function mountSellerVisitorCard() {
+  const dashboard = $("#sellerDashboard");
+  if (!dashboard || document.getElementById("sellerVisitorCard")) return;
+
+  const card = document.createElement("div");
+  card.id = "sellerVisitorCard";
+  card.style.cssText = [
+    "display:flex",
+    "align-items:center",
+    "justify-content:space-between",
+    "gap:12px",
+    "padding:12px 16px",
+    "margin:14px 0 6px",
+    "background:#f3e7e9",
+    "border:1px solid #eadfe0",
+    "border-radius:10px"
+  ].join(";");
+
+  card.innerHTML = `
+    <div>
+      <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8d5267;font-weight:700;">Unique Visitors</div>
+      <div style="font-size:11px;color:#66575d;">Each person counted once</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <strong id="uniqueVisitorCount" style="font:600 26px 'Playfair Display',serif;color:#65384b;">—</strong>
+      <button type="button" id="refreshVisitorCount" class="outline-button" style="padding:6px 10px;font-size:10px;">Refresh</button>
+    </div>
+  `;
+
+  const tabs = dashboard.querySelector(".dashboard-tabs");
+  if (tabs) {
+    dashboard.insertBefore(card, tabs);
+  } else {
+    dashboard.prepend(card);
+  }
+
+  $("#refreshVisitorCount")?.addEventListener("click", () => {
+    loadUniqueVisitorCount();
+  });
+}
+
+async function loadUniqueVisitorCount() {
+  mountSellerVisitorCard();
+  const countEl = $("#uniqueVisitorCount");
+  if (!countEl) return;
+
+  try {
+    await verifySeller();
+    const { count, error } = await supabase
+      .from("site_visitors")
+      .select("visitor_id", { count: "exact", head: true });
+    if (error) throw error;
+    countEl.textContent = new Intl.NumberFormat("en-IN").format(count ?? 0);
+  } catch (error) {
+    console.error("Unable to load unique visitor count:", error);
+    countEl.textContent = "—";
+  }
+}
 
 // ========================================
 // NEW YEAR 2027 TOP BANNER (ABOVE HEADER)
@@ -129,7 +232,6 @@ function mountNewYearTopBanner() {
   banner.appendChild(center);
   banner.appendChild(cornerRight);
 
-  // Place above everything else (above .announcement and .site-header)
   document.body.insertBefore(banner, document.body.firstChild);
 
   const ctx = canvas.getContext("2d");
@@ -222,7 +324,7 @@ function triggerNewYearCelebrationOnOpen() {
     if (sessionStorage.getItem(NEW_YEAR_SESSION_KEY) === "1") return;
     sessionStorage.setItem(NEW_YEAR_SESSION_KEY, "1");
   } catch {
-    // Ignore storage restrictions in private browsing
+    // Ignore storage restrictions
   }
 
   const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -715,7 +817,6 @@ function setupBasicPage() {
   mountCartPolicyLinks();
   mountCategoryDropdownSelector();
 
-  // Delegated policy clicks so both footer buttons and Bag modal links work
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-policy]");
     if (button) {
@@ -759,7 +860,6 @@ function setupBasicPage() {
   $("#sellerOpen")?.addEventListener("click", openSeller);
   $("#footerSeller")?.addEventListener("click", openSeller);
 
-  // Shopping cart
   $("#cartOpen")?.addEventListener("click", () => {
     mountCartPolicyLinks();
     message($("#cartEnquiryMessage"), "");
@@ -769,7 +869,6 @@ function setupBasicPage() {
 
   $("#sendOrderWhatsapp")?.addEventListener("click", sendOrderListOnWhatsApp);
 
-  // Mobile menu
   $("#menuToggle")?.addEventListener("click", () => {
     $(".main-nav")?.classList.toggle("open");
   });
@@ -779,7 +878,6 @@ function setupBasicPage() {
     });
   });
 
-  // Close buttons & backdrop clicks
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.addEventListener("click", () => {
       closeModal(button.dataset.close);
@@ -792,17 +890,14 @@ function setupBasicPage() {
     });
   });
 
-  // Search and filters
   $("#searchInput")?.addEventListener("input", renderProducts);
   $("#categoryFilter")?.addEventListener("change", renderProducts);
   $("#sortFilter")?.addEventListener("change", renderProducts);
 
-  // Seller forms
   $("#sellerLoginForm")?.addEventListener("submit", sellerLogin);
   $("#forgotPassword")?.addEventListener("click", resetPassword);
   $("#sellerLogout")?.addEventListener("click", sellerLogout);
 
-  // Notifications
   $("#enableNotifications")?.addEventListener("click", async () => {
     const button = $("#enableNotifications");
     const status = $("#notificationMessage");
@@ -819,7 +914,6 @@ function setupBasicPage() {
     }
   });
 
-  // Seller product management
   $("#productForm")?.addEventListener("submit", saveProduct);
   $("#cancelEdit")?.addEventListener("click", clearProductForm);
   $("#replaceAllImagesBtn")?.addEventListener("click", () => {
@@ -843,7 +937,6 @@ function setupBasicPage() {
     });
   });
 
-  // Image viewer
   $("#viewerClose")?.addEventListener("click", closeViewer);
   $("#viewerPrev")?.addEventListener("click", () => moveViewer(-1));
   $("#viewerNext")?.addEventListener("click", () => moveViewer(1));
@@ -865,7 +958,6 @@ function setupBasicPage() {
     if (event.key === "ArrowRight") moveViewer(1);
   });
 
-  // Product grid
   $("#productGrid")?.addEventListener("click", (event) => {
     const addButton = event.target.closest("[data-add]");
     if (addButton) {
@@ -879,7 +971,6 @@ function setupBasicPage() {
     }
   });
 
-  // Cart quantity controls
   $("#cartItems")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-cart-action]");
     if (!button) return;
@@ -911,7 +1002,6 @@ function setupBasicPage() {
     renderCart();
   });
 
-  // Seller product actions
   $("#sellerProducts")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-product-action]");
     if (!button) return;
@@ -921,7 +1011,6 @@ function setupBasicPage() {
     if (action === "delete") deleteProduct(id);
   });
 
-  // Seller order status
   $("#sellerOrders")?.addEventListener("change", updateOrderStatus);
 }
 
@@ -1265,7 +1354,11 @@ async function showSellerDashboard() {
   $("#sellerDashboard").hidden = false;
   mountCategoryDropdownSelector();
   switchTab("productsTab");
-  await Promise.all([loadSellerProducts(), loadSellerOrders()]);
+  await Promise.all([
+    loadUniqueVisitorCount(),
+    loadSellerProducts(),
+    loadSellerOrders()
+  ]);
 }
 
 function switchTab(tabId) {
@@ -1759,6 +1852,7 @@ window.addEventListener("load", async () => {
   triggerNewYearCelebrationOnOpen();
 
   if (supabaseConfigured) {
+    trackUniqueVisitor();
     loadProducts();
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
